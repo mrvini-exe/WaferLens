@@ -12,7 +12,7 @@
 - [x] **C02** `build(cpp)`: CMake C++17 + OpenMP + `ENABLE_ASAN` + GoogleTest/CTest, CPU feature probe
 
 ## Phase 1: Data integrity
-- [ ] **C03** `feat(data)`: LSWMD loader, label normalisation, hash deduplication, synthetic fixtures
+- [x] **C03** `feat(data)`: LSWMD loader, label normalisation, hash deduplication, synthetic fixtures
 - [ ] **C04** `feat(data)`: lot-grouped stratified splitter with Donut held out for OOD
 - [ ] **C05** `feat(data)`: nearest-neighbour `(3, 64, 64)` encoder and rotational augmentation
 

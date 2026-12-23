@@ -19,3 +19,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** Local Python is 3.14 on CPU; Colab ships its own CUDA torch.
 **Decision.** `requirements.txt` uses lower bounds. The notebook installs only what Colab lacks. AMD Quark arrives in Phase 3.
 **Consequence.** Colab never swaps its CUDA torch for another build. Exact versions used for a run are recorded in that run's report.
+
+## ADR-004: Drop every copy of a map whose duplicates disagree on the label
+**Context.** Identical maps with different labels mean at least one label is wrong.
+**Decision.** Remove the whole group. Duplicates that agree keep their first copy. The hash covers shape and bytes.
+**Consequence.** A few wafers are lost and no label is picked at random. Both counts go into the data report.
