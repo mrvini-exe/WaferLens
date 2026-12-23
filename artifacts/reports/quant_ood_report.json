@@ -1,0 +1,219 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T18:09:15+00:00",
+  "versions": {
+    "python": "3.14.4",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "test_wafers": 25233,
+  "donut_wafers": 555,
+  "bootstrap_resamples": 200,
+  "fp32_median_energy": {
+    "none": -3.3910229678590182,
+    "Center": -4.414298524871116,
+    "Edge-Loc": -2.4758709635805904,
+    "Edge-Ring": -14.280853064752216,
+    "Loc": -2.7335311761155525,
+    "Near-full": -9.642652239119608,
+    "Random": -4.121537952839622,
+    "Scratch": -3.5387576601091233,
+    "Donut": -5.519291328195478
+  },
+  "variants": {
+    "fp32": {
+      "energy": {
+        "auroc": 0.21816240208821353,
+        "auroc_drift": 0.0,
+        "auroc_drift_95ci": [
+          0.0,
+          0.0
+        ],
+        "auroc_vs_defects_only": 0.49531090110154696,
+        "fpr_at_95_tpr": 0.9315315315315316,
+        "mean_abs_score_change": 0.0,
+        "fp32_threshold": {
+          "threshold": -2.5219683109140516,
+          "known_kept": 0.9467760472397257,
+          "donut_flagged": 0.07387387387387387
+        },
+        "refit_threshold": {
+          "threshold": -2.5219683109140516,
+          "known_kept": 0.9467760472397257,
+          "donut_flagged": 0.07387387387387387
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      },
+      "max_softmax": {
+        "auroc": 0.6020150932052014,
+        "auroc_drift": 0.0,
+        "auroc_drift_95ci": [
+          0.0,
+          0.0
+        ],
+        "auroc_vs_defects_only": 0.6348793113826522,
+        "fpr_at_95_tpr": 0.7207207207207207,
+        "mean_abs_score_change": 0.0,
+        "fp32_threshold": {
+          "threshold": 0.3198573204490669,
+          "known_kept": 0.9505805889113462,
+          "donut_flagged": 0.2756756756756757
+        },
+        "refit_threshold": {
+          "threshold": 0.3198573204490669,
+          "known_kept": 0.9505805889113462,
+          "donut_flagged": 0.2756756756756757
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      }
+    },
+    "minmax": {
+      "energy": {
+        "auroc": 0.22013600808036665,
+        "auroc_drift": 0.001973605992153127,
+        "auroc_drift_95ci": [
+          0.000991558673166082,
+          0.0030121251914141858
+        ],
+        "auroc_vs_defects_only": 0.4964786612893517,
+        "fpr_at_95_tpr": 0.9297297297297298,
+        "mean_abs_score_change": 0.05242915136395289,
+        "fp32_threshold": {
+          "threshold": -2.5219683109140516,
+          "known_kept": 0.9472119843062656,
+          "donut_flagged": 0.07207207207207207
+        },
+        "refit_threshold": {
+          "threshold": -2.5215135864128535,
+          "known_kept": 0.947291245591091,
+          "donut_flagged": 0.07207207207207207
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      },
+      "max_softmax": {
+        "auroc": 0.6144078450106271,
+        "auroc_drift": 0.01239275180542565,
+        "auroc_drift_95ci": [
+          0.009643017170065054,
+          0.015278385626144612
+        ],
+        "auroc_vs_defects_only": 0.6405335179277272,
+        "fpr_at_95_tpr": 0.7225225225225225,
+        "mean_abs_score_change": 0.006228461467784248,
+        "fp32_threshold": {
+          "threshold": 0.3198573204490669,
+          "known_kept": 0.9504220663416953,
+          "donut_flagged": 0.2756756756756757
+        },
+        "refit_threshold": {
+          "threshold": 0.3159523004126726,
+          "known_kept": 0.949510561566203,
+          "donut_flagged": 0.27927927927927926
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      }
+    },
+    "percentile": {
+      "energy": {
+        "auroc": 0.22142246871767735,
+        "auroc_drift": 0.0032600666294638203,
+        "auroc_drift_95ci": [
+          0.001924904931087349,
+          0.004522732814850262
+        ],
+        "auroc_vs_defects_only": 0.4954859648066775,
+        "fpr_at_95_tpr": 0.9315315315315316,
+        "mean_abs_score_change": 0.04945713415607715,
+        "fp32_threshold": {
+          "threshold": -2.5219683109140516,
+          "known_kept": 0.9474893988031546,
+          "donut_flagged": 0.07027027027027027
+        },
+        "refit_threshold": {
+          "threshold": -2.520626757842773,
+          "known_kept": 0.9477668133000436,
+          "donut_flagged": 0.07027027027027027
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      },
+      "max_softmax": {
+        "auroc": 0.6127871302523544,
+        "auroc_drift": 0.010772037047153016,
+        "auroc_drift_95ci": [
+          0.008263556625225852,
+          0.013381896936765588
+        ],
+        "auroc_vs_defects_only": 0.6379481931820461,
+        "fpr_at_95_tpr": 0.7261261261261261,
+        "mean_abs_score_change": 0.005987823871885411,
+        "fp32_threshold": {
+          "threshold": 0.3198573204490669,
+          "known_kept": 0.951175048547537,
+          "donut_flagged": 0.26846846846846845
+        },
+        "refit_threshold": {
+          "threshold": 0.31592399582925507,
+          "known_kept": 0.9501050212023937,
+          "donut_flagged": 0.27387387387387385
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      }
+    },
+    "entropy": {
+      "energy": {
+        "auroc": 0.2929739869461662,
+        "auroc_drift": 0.0748115848579527,
+        "auroc_drift_95ci": [
+          0.06172736938579288,
+          0.08851009670947849
+        ],
+        "auroc_vs_defects_only": 0.4973745460382431,
+        "fpr_at_95_tpr": 0.9081081081081082,
+        "mean_abs_score_change": 0.1276427442526617,
+        "fp32_threshold": {
+          "threshold": -2.5219683109140516,
+          "known_kept": 0.9402766218840407,
+          "donut_flagged": 0.0972972972972973
+        },
+        "refit_threshold": {
+          "threshold": -2.4453328608624356,
+          "known_kept": 0.9493520389965522,
+          "donut_flagged": 0.0918918918918919
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      },
+      "max_softmax": {
+        "auroc": 0.7266663881810713,
+        "auroc_drift": 0.12465129497586991,
+        "auroc_drift_95ci": [
+          0.10035459963589784,
+          0.15355085914591324
+        ],
+        "auroc_vs_defects_only": 0.6635737073376272,
+        "fpr_at_95_tpr": 0.6252252252252253,
+        "mean_abs_score_change": 0.01147867400446581,
+        "fp32_threshold": {
+          "threshold": 0.3198573204490669,
+          "known_kept": 0.9481631197241708,
+          "donut_flagged": 0.38738738738738737
+        },
+        "refit_threshold": {
+          "threshold": 0.32780704451897275,
+          "known_kept": 0.9501446518448065,
+          "donut_flagged": 0.3747747747747748
+        },
+        "calib_kept_after_refit": 0.9499791331306267
+      }
+    }
+  },
+  "fp32_with_entropy_clipping": {
+    "energy": {
+      "auroc": 0.28838247354476104
+    },
+    "max_softmax": {
+      "auroc": 0.719411552796406
+    },
+    "accuracy": 0.9771331193278643
+  }
+}

@@ -29,7 +29,7 @@
 - [x] **C11** `feat(quant)`: separate Quark environment (needs `onnx` 1.21-1.22), calibration reader over the lot-disjoint calibration split
 - [x] **C12** `feat(quant)`: Quark INT8 QDQ export with MinMax / Percentile / Entropy
 - [x] **C13** `feat(quant)`: FP32 vs INT8 accuracy, ECE and size report
-- [ ] **C14** `feat(quant)`: OOD energy drift under INT8 and threshold re-fit
+- [x] **C14** `feat(quant)`: OOD energy drift under INT8 and threshold re-fit
 - [ ] **C15** `feat(quant)`: per-layer sensitivity (SQNR) analysis
 
 ## Phase 4: C++ serving with ONNX Runtime
