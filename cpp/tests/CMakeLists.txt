@@ -15,6 +15,7 @@ add_executable(waferlens_tests
   test_ring_buffer.cpp
   test_tensor.cpp
   test_toolchain.cpp
+  test_wafer.cpp
   test_wlbin.cpp)
 target_link_libraries(waferlens_tests PRIVATE
   waferlens_core waferlens_warnings GTest::gtest_main)
@@ -22,7 +23,7 @@ target_compile_definitions(waferlens_tests PRIVATE
   WAFERLENS_EXPECT_ASAN=$<BOOL:${ENABLE_ASAN}>
   WAFERLENS_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../artifacts")
 if(WAFERLENS_HAS_ORT)
-  target_sources(waferlens_tests PRIVATE test_ort_model.cpp)
+  target_sources(waferlens_tests PRIVATE test_ort_model.cpp test_pipeline.cpp)
   target_link_libraries(waferlens_tests PRIVATE waferlens_ort)
 endif()
 gtest_discover_tests(waferlens_tests)

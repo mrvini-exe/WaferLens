@@ -36,7 +36,7 @@
 - [x] **C16** `feat(cpp)`: 64-byte aligned RAII tensor, `.npy` and `.wlbin` readers
 - [x] **C17** `feat(cpp)`: ONNX Runtime session wrapper and golden parity test
 - [x] **C18** `feat(cpp)`: bounded mutex/condition_variable ring buffer
-- [ ] **C19** `feat(cpp)`: multithreaded inference pipeline
+- [x] **C19** `feat(cpp)`: multithreaded inference pipeline
 - [ ] **C20** `bench(cpp)`: p50/p95/p99 latency and throughput harness
 
 ## Phase 5: Custom Conv2D/GEMM runtime

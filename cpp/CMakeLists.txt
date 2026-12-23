@@ -45,6 +45,7 @@ endif()
 add_library(waferlens_core STATIC
   src/cpu_features.cpp
   src/npy.cpp
+  src/wafer.cpp
   src/wlbin.cpp)
 target_include_directories(waferlens_core PUBLIC include)
 target_link_libraries(waferlens_core
@@ -63,7 +64,7 @@ if(ONNXRUNTIME_INCLUDE_DIR AND ONNXRUNTIME_LIBRARY)
   set_target_properties(onnxruntime PROPERTIES
     IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
     INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_INCLUDE_DIR}")
-  add_library(waferlens_ort STATIC src/ort_model.cpp)
+  add_library(waferlens_ort STATIC src/ort_model.cpp src/pipeline.cpp)
   target_link_libraries(waferlens_ort
     PUBLIC waferlens_core
     PRIVATE onnxruntime waferlens_warnings)
