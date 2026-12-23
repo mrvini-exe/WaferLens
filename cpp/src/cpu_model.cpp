@@ -4,12 +4,34 @@
 #include <stdexcept>
 #include <utility>
 
+#include "waferlens/gemm.hpp"
+
 namespace waferlens {
 namespace {
 
 constexpr std::pair<Kernel, const char*> kKernelNames[] = {
     {Kernel::kNaive, "naive"},
+    {Kernel::kIjk, "ijk"},
+    {Kernel::kIkjScalar, "ikj_scalar"},
+    {Kernel::kIkj, "ikj"},
 };
+
+void convolve(Kernel kernel, const ConvShape& s, const Layer& layer, const float* x, float* y) {
+  if (kernel == Kernel::kNaive) {
+    conv2d_naive(s, x, layer.weight.data(), layer.bias.data(), y);
+    return;
+  }
+  Tensor<float> columns({s.patch(), s.out_pixels()});
+  im2col(s, x, columns.data());
+  const std::size_t pixels = s.out_pixels();
+  for (std::size_t c = 0; c < s.out_channels; ++c) {
+    std::fill_n(y + c * pixels, pixels, layer.bias[c]);
+  }
+  auto* gemm = kernel == Kernel::kIjk         ? gemm_ijk
+               : kernel == Kernel::kIkjScalar ? gemm_ikj_scalar
+                                              : gemm_ikj;
+  gemm(s.out_channels, pixels, s.patch(), layer.weight.data(), columns.data(), y);
+}
 
 }  // namespace
 
@@ -75,7 +97,7 @@ void CpuModel::run(const float* input, float* logits, const Observer& observer) 
     Tensor<float> next({conv ? s.out_size() : layer.out_channels});
     switch (layer.op) {
       case LayerOp::kConv2d:
-        conv2d_naive(s, x, layer.weight.data(), layer.bias.data(), next.data());
+        convolve(options_.kernel, s, layer, x, next.data());
         break;
       case LayerOp::kGlobalAvgPool:
         global_avg_pool(x, s.in_channels, s.in_height * s.in_width, next.data());

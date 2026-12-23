@@ -41,7 +41,7 @@
 
 ## Phase 5: Custom Conv2D/GEMM runtime
 - [x] **C21** `feat(runtime)`: naive FP32 Conv2D/Linear, golden parity gate `< 1e-5`
-- [ ] **C22** `feat(runtime)`: `im2col` + GEMM, `i-j-k` vs `i-k-j`
+- [x] **C22** `feat(runtime)`: `im2col` + GEMM, `i-j-k` vs `i-k-j`
 - [ ] **C23** `perf(runtime)`: cache blocking and packing
 - [ ] **C24** `perf(runtime)`: AVX2/FMA micro-kernel with runtime dispatch
 - [ ] **C25** `perf(runtime)`: OpenMP parallelism and scaling study

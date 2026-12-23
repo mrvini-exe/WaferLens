@@ -71,7 +71,10 @@ TEST_P(Parity, LogitsMatchPyTorch) {
 }
 
 INSTANTIATE_TEST_SUITE_P(Kernels, Parity,
-                         ::testing::Values(Config{{Kernel::kNaive}, "naive"}),
+                         ::testing::Values(Config{{Kernel::kNaive}, "naive"},
+                                           Config{{Kernel::kIjk}, "ijk"},
+                                           Config{{Kernel::kIkjScalar}, "ikj_scalar"},
+                                           Config{{Kernel::kIkj}, "ikj"}),
                          [](const auto& param) { return param.param.name; });
 
 TEST(CpuModel, ScoresAWaferLikeTheServingCode) {

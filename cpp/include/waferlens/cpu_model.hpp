@@ -15,7 +15,10 @@ namespace waferlens {
 // How convolutions are computed. Each step keeps the results within 1e-5 of
 // PyTorch and changes one thing.
 enum class Kernel {
-  kNaive,  // six nested loops
+  kNaive,      // six nested loops
+  kIjk,        // im2col, then a matrix product in i-j-k order
+  kIkjScalar,  // i-k-j order, auto-vectorization off
+  kIkj,        // i-k-j order
 };
 
 std::string to_string(Kernel kernel);

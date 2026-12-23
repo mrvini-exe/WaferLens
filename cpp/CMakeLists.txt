@@ -45,6 +45,7 @@ endif()
 add_library(waferlens_core STATIC
   src/cpu_features.cpp
   src/cpu_model.cpp
+  src/gemm.cpp
   src/npy.cpp
   src/ops.cpp
   src/wafer.cpp
@@ -53,6 +54,9 @@ target_include_directories(waferlens_core PUBLIC include)
 target_link_libraries(waferlens_core
   PUBLIC OpenMP::OpenMP_CXX Threads::Threads
   PRIVATE waferlens_warnings)
+
+add_executable(runtime_bench bench/runtime_bench.cpp)
+target_link_libraries(runtime_bench PRIVATE waferlens_core waferlens_warnings)
 
 # ONNX Runtime is a downloaded binary, so the core library builds without it.
 set(ONNXRUNTIME_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/onnxruntime" CACHE PATH
