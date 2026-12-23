@@ -100,6 +100,7 @@ b' = beta + (b - mu) * s
 | Comparison | Bound |
 |---|---|
 | Folded vs unfolded (float64, algebra) | `< 1e-6` |
+| Folded vs unfolded (float32, rounding only) | `< 1e-4`, measured value reported |
 | ONNX Runtime vs PyTorch folded (float32) | `< 1e-5` |
 | Custom C++ runtime vs golden (float32) | `< 1e-5` |
 
@@ -126,11 +127,21 @@ payload     float32 tensors, each start padded to 64 bytes
             Conv weights are OIHW, Linear weights are (out, in)
 ```
 
-## 7. Artifacts
+## 7. Pipeline stages and artifacts
+
+Each stage is `python -m waferlens.<name> --out artifacts` and reads what the previous ones wrote.
+
+| Stage | Does |
+|---|---|
+| `prepare` | Load, deduplicate, split, cache |
+| `train` | Train and keep the best validation epoch |
+| `evaluate` | Test metrics, temperature, OOD threshold and metrics |
+| `explain` | Grad-CAM figure, shortcut audit |
+| `export` | Fold, check parity, write ONNX, `.wlbin`, golden tensors |
 
 | Path | Content |
 |---|---|
-| `artifacts/models/` | `wafernet.onnx`, `wafernet.wlbin`, `metadata.json`, `wafernet.pth` (not committed) |
+| `artifacts/models/` | `wafernet.onnx`, `wafernet.wlbin`, `metadata.json`, `calibration.json`, `wafernet.pth` (not committed) |
 | `artifacts/golden/` | 32 inputs and logits, layer activations for 4 samples, `manifest.json` |
 | `artifacts/calibration/` | `calib_maps.npz` for INT8 calibration (not committed) |
 | `artifacts/reports/` | JSON metrics and figures; every report names its `data_source` |

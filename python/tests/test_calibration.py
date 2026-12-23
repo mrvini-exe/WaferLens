@@ -24,6 +24,12 @@ def test_ece_counts_the_edges_zero_and_one():
     assert expected_calibration_error(conf, correct) == pytest.approx(1.0)
 
 
+def test_ece_keeps_neighbouring_bins_apart():
+    # Errors of opposite sign in the two top bins must not cancel.
+    conf, correct = np.array([0.90, 0.98]), np.array([1, 0])
+    assert expected_calibration_error(conf, correct, bins=15) == pytest.approx((0.10 + 0.98) / 2)
+
+
 def _calibrated_logits(n=20000):
     g = torch.Generator().manual_seed(0)
     logits = torch.randn(n, 8, generator=g) * 2

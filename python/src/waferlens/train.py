@@ -43,7 +43,7 @@ class TrainResult:
 
 
 @torch.no_grad()
-def predict_logits(model: torch.nn.Module, arrays: WaferArrays, batch_size: int = 512) -> torch.Tensor:
+def predict_logits(model: torch.nn.Module, arrays: WaferArrays, batch_size: int = 256) -> torch.Tensor:
     """Logits for every wafer, in order, on the CPU. Leaves the model in eval mode."""
     model.eval()
     device = next(model.parameters()).device

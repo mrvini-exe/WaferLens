@@ -21,7 +21,7 @@
 - [x] **C07** `feat(train)`: modular training loop, metrics, checkpointing
 - [x] **C08** `feat(ood)`: energy-based OOD detector, ECE, temperature scaling
 - [x] **C09** `feat(xai)`: Grad-CAM and shuffled-die shortcut audit
-- [ ] **C10** `feat(export)`: Conv+BN folding, ONNX, `.wlbin`, golden tensors, pipeline, Colab notebook
+- [x] **C10** `feat(export)`: Conv+BN folding, ONNX, `.wlbin`, golden tensors, pipeline, Colab notebook
 
 **Handoff:** run `notebooks/train_colab.ipynb` on a T4, copy `artifacts/` back.
 

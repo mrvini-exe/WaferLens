@@ -64,3 +64,18 @@ Format: context, decision, consequence. Newest last.
 **Context.** A model that fails on shuffled wafers may only be confused by strange inputs, which would not prove it reads patterns. Shuffling after resizing would also break up the block texture of upscaled dies.
 **Decision.** Shuffle at native resolution, then resize. Random and Near-full act as controls that must survive. A mask-only variant tests for leaks through wafer outline and grid size.
 **Consequence.** The audit is valid only if `control_retention` stays high. Read that number before `spatial_retention`.
+
+## ADR-013: Fold batch norm ourselves, offline, in float64
+**Context.** The C++ runtime should not implement batch norm. Runtimes such as ONNX Runtime fold it themselves, but then our golden tensors would describe a different graph.
+**Decision.** Fold at export time. Compute in float64 and cast once. The `< 1e-6` gate is checked in float64, where it tests the algebra. The float32 difference is reported separately, because at a logit of 10 a single float32 rounding step is already about 1e-6.
+**Consequence.** Golden tensors come from the folded network, which is the graph C++ runs.
+
+## ADR-014: Build the ONNX graph by hand from the layer list
+**Context.** `torch.onnx.export` output depends on the torch version, and Colab's version is outside our control.
+**Decision.** One folded layer list feeds the ONNX builder, the `.wlbin` writer and the golden tensors. Opset 17, IR version 8.
+**Consequence.** Stable node names for Quark. A new layer type has to be added to each writer.
+
+## ADR-015: `.wlbin` with 64-byte aligned tensors and a CRC
+**Context.** The C++ runtime should load weights without protobuf and use aligned SIMD loads.
+**Decision.** Fixed 64-byte header and records, tensors on 64-byte boundaries, CRC-32 over the payload, temperature and threshold in the header.
+**Consequence.** The file can be mapped and used in place. The CRC detects damage, not tampering.
