@@ -40,7 +40,7 @@
 - [x] **C20** `bench(cpp)`: p50/p95/p99 latency and throughput harness
 
 ## Phase 5: Custom Conv2D/GEMM runtime
-- [ ] **C21** `feat(runtime)`: naive FP32 Conv2D/Linear, golden parity gate `< 1e-5`
+- [x] **C21** `feat(runtime)`: naive FP32 Conv2D/Linear, golden parity gate `< 1e-5`
 - [ ] **C22** `feat(runtime)`: `im2col` + GEMM, `i-j-k` vs `i-k-j`
 - [ ] **C23** `perf(runtime)`: cache blocking and packing
 - [ ] **C24** `perf(runtime)`: AVX2/FMA micro-kernel with runtime dispatch
@@ -48,3 +48,10 @@
 - [ ] **C26** `feat(runtime)`: INT8 kernels with `int32` accumulation
 - [ ] **C27** `bench(runtime)`: `perf` counters and Roofline model
 - [ ] **C28** `docs`: README with measured results only, final interview bank pass
+
+## Extensions
+- [ ] **C29** `perf(runtime)`: AVX-512 VNNI INT8 micro-kernel
+- [ ] **C30** `perf(runtime)`: no heap allocation during inference
+- [ ] **C31** `feat(cli)`: `waferlens_inspect` command-line tool
+- [ ] **C32** `fix(review)`: findings of an independent audit
+- [ ] **C33** `docs(learn)`: interview bank, whiteboard derivations, resume and pitch

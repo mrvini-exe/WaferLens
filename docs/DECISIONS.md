@@ -129,3 +129,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** The laptop also runs a browser and an IDE, and its clock speed changes with load.
 **Decision.** One process per configuration, 200 warm-up wafers, 2 discarded rounds, 9 measured rounds in shuffled order. Reports hold median, minimum and maximum.
 **Consequence.** The absolute numbers belong to this machine and its load. The INT8 speedup is clear with one ORT thread per worker. With 2 or 4 ORT threads the FP32 and INT8 ranges overlap, so those ratios are only indicative. Queue wait is reported apart from service time, because it depends on the queue length we chose.
+
+## ADR-026: The naive operators are the reference for every faster kernel
+**Context.** An optimized kernel can only be trusted against something simple enough to check by eye.
+**Decision.** `ops.cpp` holds textbook loops tested with hand-computed examples, and it passes the PyTorch gate on every layer. Later kernels are compared both with PyTorch and, on random shapes, with these loops. `MaxPool2D` is included for completeness, although WaferNet-Mini does not use it.
+**Consequence.** The gate of 1e-5 leaves little room: conv 5 has values so large that one float step is about 4e-6. A kernel that sums in an unlucky order could fail without being wrong, and would then need a relative bound.

@@ -1,0 +1,109 @@
+#include "waferlens/cpu_model.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+#include <utility>
+
+namespace waferlens {
+namespace {
+
+constexpr std::pair<Kernel, const char*> kKernelNames[] = {
+    {Kernel::kNaive, "naive"},
+};
+
+}  // namespace
+
+std::string to_string(Kernel kernel) {
+  for (const auto& [value, name] : kKernelNames) {
+    if (value == kernel) return name;
+  }
+  throw std::invalid_argument("unknown kernel");
+}
+
+Kernel kernel_from_string(const std::string& name) {
+  for (const auto& [value, text] : kKernelNames) {
+    if (name == text) return value;
+  }
+  throw std::invalid_argument("unknown kernel: " + name);
+}
+
+CpuModel::CpuModel(WlbinModel model, RuntimeOptions options)
+    : model_(std::move(model)), options_(options) {
+  if (model_.layers.empty()) throw std::invalid_argument("model without layers");
+  std::size_t height = model_.in_height, width = model_.in_width;
+  input_size_ = model_.in_channels * height * width;
+  for (const Layer& layer : model_.layers) {
+    ConvShape s{layer.in_channels, layer.out_channels, height, width,
+                layer.kernel,      layer.stride,       layer.padding};
+    switch (layer.op) {
+      case LayerOp::kConv2d:
+        validate(s);
+        height = s.out_height();
+        width = s.out_width();
+        break;
+      case LayerOp::kGlobalAvgPool:
+        if (layer.in_channels != layer.out_channels) {
+          throw std::invalid_argument("pooling keeps the channels");
+        }
+        height = width = 1;
+        break;
+      case LayerOp::kLinear:
+        if (height != 1 || width != 1) {
+          throw std::invalid_argument("a linear layer needs pooled features");
+        }
+        break;
+    }
+    shapes_.push_back(s);
+  }
+  if (height != 1 || width != 1) throw std::invalid_argument("model does not end in one vector");
+}
+
+OperatingPoint CpuModel::operating_point() const {
+  OperatingPoint point;
+  point.temperature = model_.temperature;
+  point.energy_threshold = model_.energy_threshold;
+  return point;
+}
+
+void CpuModel::run(const float* input, float* logits, const Observer& observer) const {
+  Tensor<float> current;
+  const float* x = input;
+  for (std::size_t i = 0; i < model_.layers.size(); ++i) {
+    const Layer& layer = model_.layers[i];
+    const ConvShape& s = shapes_[i];
+    const bool conv = layer.op == LayerOp::kConv2d;
+    Tensor<float> next({conv ? s.out_size() : layer.out_channels});
+    switch (layer.op) {
+      case LayerOp::kConv2d:
+        conv2d_naive(s, x, layer.weight.data(), layer.bias.data(), next.data());
+        break;
+      case LayerOp::kGlobalAvgPool:
+        global_avg_pool(x, s.in_channels, s.in_height * s.in_width, next.data());
+        break;
+      case LayerOp::kLinear:
+        linear(x, layer.weight.data(), layer.bias.data(), s.in_channels, s.out_channels,
+               next.data());
+        break;
+    }
+    if (layer.relu) relu(next.data(), next.size());
+    if (observer) observer(i, next.data(), next.size());
+    current = std::move(next);
+    x = current.data();
+  }
+  std::copy(current.begin(), current.end(), logits);
+}
+
+Tensor<float> CpuModel::run(const Tensor<float>& input) const {
+  const Shape& shape = input.shape();
+  if (shape.size() != 4 || shape[1] != model_.in_channels || shape[2] != model_.in_height ||
+      shape[3] != model_.in_width) {
+    throw std::invalid_argument("input must have the model's shape (N, C, H, W)");
+  }
+  Tensor<float> logits({shape[0], num_classes()});
+  for (std::size_t n = 0; n < shape[0]; ++n) {
+    run(input.data() + n * input_size_, logits.data() + n * num_classes());
+  }
+  return logits;
+}
+
+}  // namespace waferlens

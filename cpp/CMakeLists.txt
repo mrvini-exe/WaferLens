@@ -44,7 +44,9 @@ endif()
 # flags behind a runtime check, so the binary still starts on older CPUs.
 add_library(waferlens_core STATIC
   src/cpu_features.cpp
+  src/cpu_model.cpp
   src/npy.cpp
+  src/ops.cpp
   src/wafer.cpp
   src/wlbin.cpp)
 target_include_directories(waferlens_core PUBLIC include)
