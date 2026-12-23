@@ -43,6 +43,7 @@ endif()
 # No -march=native here: AVX2 code lives in dedicated files with their own flags
 # behind a runtime check, so the binary still starts on older CPUs.
 add_library(waferlens_core STATIC
+  src/conv_fused.cpp
   src/cpu_features.cpp
   src/cpu_model.cpp
   src/gemm.cpp

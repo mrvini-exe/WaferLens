@@ -26,7 +26,7 @@ struct MatrixColumns {
   }
 };
 
-// C[:, first:last] += A * B[:, first:last]
+// C[row0:row1, first:last] += A[row0:row1, :] * B[:, first:last]
 //
 //   for each block of columns      packed B fits L2
 //     for each block of depth      one sliver of B and one of A fit L1
@@ -35,12 +35,12 @@ struct MatrixColumns {
 //         for each 6 rows          micro-kernel
 //
 // `columns` provides pack(). `scratch` holds packed_scratch_size(k, last - first)
-// floats and is 64-byte aligned.
+// floats and is 64-byte aligned. row0 is a multiple of 6.
 template <typename Columns>
-void gemm_packed(const PackedWeights& a, std::size_t first, std::size_t last, float* c,
+void gemm_packed(const PackedWeights& a, std::size_t row0, std::size_t row1, std::size_t first, std::size_t last, float* c,
                  std::size_t ldc, FloatMicroKernel kernel, float* scratch,
                  const Columns& columns) {
-  const std::size_t m = a.rows(), k = a.depth();
+  const std::size_t k = a.depth();
   // The first depth block is the deepest, so its column count fits all of them.
   const std::size_t block = columns_per_block(std::min(kMaxDepth, k));
   for (std::size_t j0 = first; j0 < last; j0 += block) {
@@ -51,8 +51,8 @@ void gemm_packed(const PackedWeights& a, std::size_t first, std::size_t last, fl
       for (std::size_t j = 0; j < count; j += kNr) {
         const std::size_t width = std::min(kNr, count - j);
         const float* b = scratch + j * depth;
-        for (std::size_t i = 0; i < m; i += kMr) {
-          const std::size_t rows = std::min(kMr, m - i);
+        for (std::size_t i = row0; i < row1; i += kMr) {
+          const std::size_t rows = std::min(kMr, row1 - i);
           float* out = c + i * ldc + j0 + j;
           if (width == kNr) {
             kernel(depth, a.sliver(p, i, depth), b, out, ldc, rows, true);

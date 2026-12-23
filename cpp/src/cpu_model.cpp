@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "conv_fused.hpp"
 #include "gemm_packed.hpp"
 #include "kernels.hpp"
 #include "waferlens/gemm.hpp"
@@ -18,6 +19,7 @@ constexpr std::pair<Kernel, const char*> kKernelNames[] = {
     {Kernel::kIkj, "ikj"},
     {Kernel::kBlocked, "blocked"},
     {Kernel::kSimd, "simd"},
+    {Kernel::kFused, "fused"},
 };
 
 bool uses_packing(Kernel kernel) { return kernel >= Kernel::kBlocked; }
@@ -27,6 +29,12 @@ void convolve(const RuntimeOptions& options, const ConvShape& s, const Layer& la
   const Kernel kernel = options.kernel;
   if (kernel == Kernel::kNaive) {
     conv2d_naive(s, x, layer.weight.data(), layer.bias.data(), y);
+    return;
+  }
+  if (kernel == Kernel::kFused) {
+    Tensor<float> scratch({fused_scratch_size(s, options.threads)});
+    conv2d_fused(s, x, packed, layer.bias.data(), layer.relu, select_float_kernel(options.cpu),
+                 options.threads, scratch.data(), y);
     return;
   }
   Tensor<float> columns({s.patch(), s.out_pixels()});
@@ -39,7 +47,7 @@ void convolve(const RuntimeOptions& options, const ConvShape& s, const Layer& la
     Tensor<float> scratch({packed_scratch_size(s.patch(), pixels)});
     const FloatMicroKernel micro_kernel =
         kernel == Kernel::kSimd ? select_float_kernel(options.cpu) : float_kernel_generic;
-    gemm_packed(packed, 0, pixels, y, pixels, micro_kernel, scratch.data(),
+    gemm_packed(packed, 0, s.out_channels, 0, pixels, y, pixels, micro_kernel, scratch.data(),
                 MatrixColumns{columns.data(), pixels});
     return;
   }
@@ -67,6 +75,12 @@ Kernel kernel_from_string(const std::string& name) {
 
 CpuModel::CpuModel(WlbinModel model, RuntimeOptions options)
     : model_(std::move(model)), options_(options) {
+  if (options_.threads < 1 || options_.threads > 256) {
+    throw std::invalid_argument("threads must be between 1 and 256");
+  }
+  if (options_.threads > 1 && options_.kernel != Kernel::kFused) {
+    throw std::invalid_argument("only the fused kernel is multithreaded");
+  }
   if (model_.layers.empty()) throw std::invalid_argument("model without layers");
   std::size_t height = model_.in_height, width = model_.in_width;
   input_size_ = model_.in_channels * height * width;
@@ -126,7 +140,8 @@ void CpuModel::run(const float* input, float* logits, const Observer& observer) 
                next.data());
         break;
     }
-    if (layer.relu) relu(next.data(), next.size());
+    const bool relu_done = conv && options_.kernel == Kernel::kFused;
+    if (layer.relu && !relu_done) relu(next.data(), next.size());
     if (observer) observer(i, next.data(), next.size());
     current = std::move(next);
     x = current.data();

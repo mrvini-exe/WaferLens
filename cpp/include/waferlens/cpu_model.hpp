@@ -23,13 +23,15 @@ enum class Kernel {
   kIkj,        // i-k-j order
   kBlocked,    // cache blocks, packed operands, 6x16 register tile, baseline SSE2
   kSimd,       // the same with the best micro-kernel for this CPU (AVX2 + FMA)
+  kFused,      // the same, but im2col writes straight into the packed blocks; threads
 };
 
 std::string to_string(Kernel kernel);
 Kernel kernel_from_string(const std::string& name);  // throws std::invalid_argument
 
 struct RuntimeOptions {
-  Kernel kernel = Kernel::kSimd;
+  Kernel kernel = Kernel::kFused;
+  int threads = 1;  // OpenMP threads inside one inference; kFused only
   // What the kernels may use. Tests clear flags to reach the fallbacks.
   CpuFeatures cpu = detect_cpu_features();
 };

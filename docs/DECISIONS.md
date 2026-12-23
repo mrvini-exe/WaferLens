@@ -139,3 +139,13 @@ Format: context, decision, consequence. Newest last.
 **Context.** The CPU has 48 KiB L1d and 1.25 MiB L2 per core. Convolution weights never change.
 **Decision.** The register tile is 6 rows by 16 columns. C is row-major, so this gives 12 AVX2 accumulators; two FMA units with 4 cycles of latency need at least 8, and an 8-wide by 6 tile would have only 6. The depth block is 288, which puts one sliver of each operand in half of L1 and splits the deepest layer (576) in two equal parts. The packed block of B is limited to 512 KiB so that it stays in L2. Weights are packed when the model is loaded.
 **Consequence.** No loop over blocks of A is needed, because the packed weights of a whole layer fit in L2. The baseline kernel (SSE2) works on two rows of the tile at a time, since all six would need more registers than exist: that version was slower than plain i-k-j. The tests use whole numbers, for which float32 is exact, and so demand equality.
+
+## ADR-028: Split work by pixels, one parallel region per step, no barrier inside
+**Context.** Threads must not write to the same cache line, and starting a parallel region costs microseconds while a whole layer takes only tens of them.
+**Decision.** Each thread takes a contiguous range of pixels in units of 16 floats (one cache line), gathers those `im2col` columns straight into its own packed buffer, multiplies, adds the bias and applies ReLU. If a layer has fewer units than threads, the output channels are split instead. The split is static.
+**Consequence.** No line is shared between writers, and the result does not depend on the thread count, bit for bit. The `im2col` matrix (up to 1.1 MiB) is never written to memory. A static split assumes equally fast cores, so another busy process slows the whole layer down.
+
+## ADR-029: Tell ThreadSanitizer about OpenMP's fork and join, do not suppress it
+**Context.** GCC's OpenMP library is not instrumented, so ThreadSanitizer reports false races at every parallel region.
+**Decision.** `parallel_for` marks the start and the end of a region with `__tsan_release` and `__tsan_acquire`. No suppression file is used.
+**Consequence.** Races between threads inside a region are still found. We checked that by making all threads write the same pixels, which ThreadSanitizer reported.

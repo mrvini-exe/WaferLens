@@ -29,6 +29,7 @@ int run(const std::map<std::string, std::string>& args) {
   const auto inputs = waferlens::load_npy<float>(args.at("--inputs"));
   waferlens::RuntimeOptions options;
   options.kernel = waferlens::kernel_from_string(args.at("--kernel"));
+  options.threads = std::stoi(args.at("--threads"));
   const waferlens::CpuModel model(waferlens::load_wlbin(args.at("--model")), options);
   const std::size_t count = inputs.shape().at(0);
   if (inputs.size() != count * model.input_size()) throw std::runtime_error("bad input shape");
@@ -85,6 +86,7 @@ int main(int argc, char** argv) {
     std::cerr << "warning: not a Release build, timings are meaningless\n";
 #endif
     std::map<std::string, std::string> args{{"--kernel", "naive"},
+                                            {"--threads", "1"},
                                             {"--seconds", "1"},
                                             {"--model", "artifacts/models/wafernet.wlbin"},
                                             {"--inputs", "artifacts/golden/inputs.npy"}};

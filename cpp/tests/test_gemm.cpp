@@ -1,10 +1,13 @@
 #include "waferlens/gemm.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <random>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "../src/conv_fused.hpp"
 #include "../src/gemm_packed.hpp"
 #include "../src/kernels.hpp"
 #include "compare.hpp"
@@ -29,6 +32,7 @@ const ConvShape kShapes[] = {
     {3, 16, 64, 64, 3, 1, 1}, {16, 32, 64, 64, 3, 2, 1}, {64, 128, 16, 16, 3, 2, 1},
     {1, 1, 1, 1, 1, 1, 0},    {5, 7, 13, 9, 3, 2, 1},    {2, 13, 11, 17, 5, 3, 2},
     {3, 5, 6, 6, 6, 1, 0},    {4, 6, 7, 31, 1, 1, 0},    {70, 3, 5, 5, 3, 1, 1},
+    {2, 4, 24, 24, 3, 1, 1},  {3, 4, 48, 47, 3, 2, 1},  {2, 7, 9, 26, 3, 3, 1},
 };
 
 TEST(Im2col, LaysOutReceptiveFieldsAsColumns) {
@@ -83,9 +87,34 @@ TEST(PackedGemm, MatchesTheReferenceForEveryShape) {
     Tensor<float> scratch({packed_scratch_size(k, n)});
     for (FloatMicroKernel kernel : usable_kernels()) {
       std::vector<float> y(m * n, 0.5f);
-      gemm_packed(packed, 0, n, y.data(), n, kernel, scratch.data(),
+      gemm_packed(packed, 0, m, 0, n, y.data(), n, kernel, scratch.data(),
                   MatrixColumns{columns.data(), n});
       EXPECT_EQ(max_abs_diff(y.data(), expected.data(), y.size()), 0.0f) << k << "x" << n;
+    }
+  }
+}
+
+TEST(FusedConv, MatchesTheReferenceForEveryShapeAndThreadCount) {
+  for (const ConvShape& s : kShapes) {
+    const auto x = random_values(s.in_size(), 6);
+    const auto w = random_values(s.out_channels * s.patch(), 7);
+    const auto bias = random_values(s.out_channels, 8);
+    const PackedWeights packed(s.out_channels, s.patch(), w.data());
+    for (bool with_relu : {false, true}) {
+      std::vector<float> expected(s.out_size());
+      conv2d_naive(s, x.data(), w.data(), bias.data(), expected.data());
+      if (with_relu) relu(expected.data(), expected.size());
+      for (FloatMicroKernel kernel : usable_kernels()) {
+        for (int threads : {1, 2, 3, 4, 8}) {
+          Tensor<float> scratch({fused_scratch_size(s, threads)});
+          std::fill(scratch.begin(), scratch.end(), NAN);  // stale contents must not matter
+          Tensor<float> y({s.out_size()});
+          conv2d_fused(s, x.data(), packed, bias.data(), with_relu, kernel, threads,
+                       scratch.data(), y.data());
+          EXPECT_EQ(max_abs_diff(y.data(), expected.data(), y.size()), 0.0f)
+              << s.in_channels << "->" << s.out_channels << " threads " << threads;
+        }
+      }
     }
   }
 }

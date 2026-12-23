@@ -44,7 +44,7 @@
 - [x] **C22** `feat(runtime)`: `im2col` + GEMM, `i-j-k` vs `i-k-j`
 - [x] **C23** `perf(runtime)`: cache blocking and packing
 - [x] **C24** `perf(runtime)`: AVX2/FMA micro-kernel with runtime dispatch
-- [ ] **C25** `perf(runtime)`: OpenMP parallelism and scaling study
+- [x] **C25** `perf(runtime)`: OpenMP parallelism and scaling study
 - [ ] **C26** `feat(runtime)`: INT8 kernels with `int32` accumulation
 - [ ] **C27** `bench(runtime)`: `perf` counters and Roofline model
 - [ ] **C28** `docs`: README with measured results only, final interview bank pass

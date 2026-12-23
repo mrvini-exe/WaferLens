@@ -1,8 +1,9 @@
 #include "waferlens/cpu_model.hpp"
 
-#include <cstring>
+#include <cmath>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -70,8 +71,9 @@ TEST_P(Parity, LogitsMatchPyTorch) {
   EXPECT_LT(diff, kGate);
 }
 
-RuntimeOptions with(Kernel kernel) {
+RuntimeOptions with(Kernel kernel, int threads = 1) {
   RuntimeOptions options;
+  options.threads = threads;
   options.kernel = kernel;
   return options;
 }
@@ -87,7 +89,12 @@ INSTANTIATE_TEST_SUITE_P(
                       Config{with(Kernel::kIkjScalar), "ikj_scalar"},
                       Config{with(Kernel::kIkj), "ikj"}, Config{with(Kernel::kBlocked), "blocked"},
                       Config{with(Kernel::kSimd), "simd"},
-                      Config{without_simd(Kernel::kSimd), "simd_fallback"}),
+                      Config{without_simd(Kernel::kSimd), "simd_fallback"},
+                      Config{with(Kernel::kFused), "fused"},
+                      Config{without_simd(Kernel::kFused), "fused_fallback"},
+                      Config{with(Kernel::kFused, 2), "fused_2_threads"},
+                      Config{with(Kernel::kFused, 4), "fused_4_threads"},
+                      Config{with(Kernel::kFused, 8), "fused_8_threads"}),
     [](const auto& param) { return param.param.name; });
 
 TEST(CpuModel, ScoresAWaferLikeTheServingCode) {
@@ -107,7 +114,36 @@ TEST(CpuModel, ScoresAWaferLikeTheServingCode) {
   EXPECT_NEAR(p[ours.predicted], ours.confidence, 1e-5);
 }
 
+TEST(CpuModel, ThreadCountDoesNotChangeASingleBit) {
+  SKIP_WITHOUT(golden("inputs.npy"));
+  const auto x = load_npy<float>(golden("inputs.npy"));
+  const auto one = CpuModel(wafernet(), with(Kernel::kFused)).run(x);
+  for (int threads : {2, 3, 4, 8}) {
+    const auto many = CpuModel(wafernet(), with(Kernel::kFused, threads)).run(x);
+    EXPECT_EQ(max_abs_diff(many.data(), one.data(), one.size()), 0.0f) << threads;
+  }
+}
+
+TEST(CpuModel, OneModelServesSeveralCallersAtOnce) {
+  SKIP_WITHOUT(golden("inputs.npy"));
+  const auto x = load_npy<float>(golden("inputs.npy"));
+  const CpuModel model(wafernet(), with(Kernel::kFused, 2));
+  const auto expected = model.run(x);
+  std::vector<float> worst(3, NAN);
+  std::vector<std::thread> callers;
+  for (float& w : worst) {
+    callers.emplace_back([&] {
+      const auto y = model.run(x);
+      w = max_abs_diff(y.data(), expected.data(), y.size());
+    });
+  }
+  for (auto& caller : callers) caller.join();
+  EXPECT_EQ(worst, std::vector<float>(3, 0.0f));
+}
+
 TEST(CpuModel, RejectsBadInput) {
+  EXPECT_THROW(CpuModel(wafernet(), with(Kernel::kFused, 0)), std::invalid_argument);
+  EXPECT_THROW(CpuModel(wafernet(), with(Kernel::kSimd, 2)), std::invalid_argument);
   const CpuModel model(wafernet());
   EXPECT_THROW(model.run(Tensor<float>({1, 3, 32, 32})), std::invalid_argument);
   EXPECT_THROW(CpuModel(WlbinModel{}), std::invalid_argument);
@@ -117,7 +153,7 @@ TEST(CpuModel, RejectsBadInput) {
 }
 
 TEST(KernelNames, RoundTrip) {
-  for (const char* name : {"naive", "ijk", "ikj_scalar", "ikj", "blocked", "simd"}) {
+  for (const char* name : {"naive", "ijk", "ikj_scalar", "ikj", "blocked", "simd", "fused"}) {
     EXPECT_EQ(to_string(kernel_from_string(name)), name);
   }
   EXPECT_THROW(kernel_from_string("magic"), std::invalid_argument);
