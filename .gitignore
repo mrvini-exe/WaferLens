@@ -3,6 +3,7 @@ LSWMD.pkl
 *.pkl
 *.pickle
 /data/
+artifacts/cache/
 artifacts/calibration/*
 !artifacts/calibration/.gitkeep
 

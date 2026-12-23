@@ -49,3 +49,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** "none" outnumbers Near-full by about 1000 to 1. Plain `1/n` weights would let a few wafers dominate the gradient.
 **Decision.** Focal loss with `gamma = 2` and effective-number weights with `beta = 0.999`, normalised by total weight. The best epoch is chosen by validation macro-F1.
 **Consequence.** Output probabilities are distorted, so calibration (C08) is required before any confidence is shown.
+
+## ADR-010: Independent pipeline stages that share files
+**Context.** Colab sessions disconnect, and training is the expensive step.
+**Decision.** `prepare`, `train`, `evaluate` and `export` are separate commands that communicate through the `--out` folder. Each report must state its `data_source`, and synthetic runs must name an output folder.
+**Consequence.** Any stage can be rerun alone. Synthetic numbers cannot silently end up in `artifacts/`.
