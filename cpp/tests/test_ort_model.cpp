@@ -103,6 +103,18 @@ TEST_P(Int8Model, LoadsAndAgreesWithTheGoldenPredictions) {
   EXPECT_GE(same, 30) << "of " << a.size();
 }
 
+// The thresholds were fitted on logits from Python's ONNX Runtime, which can be
+// another version. A different integer kernel would make them wrong here.
+TEST_P(Int8Model, MatchesTheLogitsPythonComputed) {
+  const auto path = golden(std::string("int8_") + GetParam() + "_logits.npy");
+  SKIP_WITHOUT(path);
+  const OrtModel model(model_path(std::string("wafernet_int8_") + GetParam() + ".onnx"));
+  const float diff =
+      max_abs_diff(model.run(load_npy<float>(golden("inputs.npy"))), load_npy<float>(path));
+  std::cout << "max_abs_diff = " << diff << "\n";
+  EXPECT_LT(diff, 1e-5f);
+}
+
 INSTANTIATE_TEST_SUITE_P(Quark, Int8Model, ::testing::Values("minmax", "percentile", "entropy"),
                          [](const auto& param) { return std::string(param.param); });
 

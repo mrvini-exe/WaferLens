@@ -68,6 +68,9 @@ TEST(EncodeWafer, RejectsBadWafers) {
   EXPECT_THROW(encode_wafer({0, 0, {}}, x.data()), std::invalid_argument);
   EXPECT_THROW(encode_wafer({2, 2, {1, 1, 1}}, x.data()), std::invalid_argument);
   EXPECT_THROW(encode_wafer({1, 1, {3}}, x.data()), std::invalid_argument);
+  WaferMap large{200, 200, std::vector<std::uint8_t>(200 * 200, 1)};
+  large.dies[0] = 9;  // row 0 is never sampled when shrinking from 200 to 64
+  EXPECT_THROW(encode_wafer(large, x.data()), std::invalid_argument);
 }
 
 TEST(Decide, MatchesHandComputedScores) {

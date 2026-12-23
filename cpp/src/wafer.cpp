@@ -32,13 +32,16 @@ void encode_wafer(const WaferMap& wafer, float* out) {
   if (wafer.height == 0 || wafer.width == 0 || wafer.dies.size() != wafer.height * wafer.width) {
     throw std::invalid_argument("wafer map size does not match its height and width");
   }
+  // Every die, not only the sampled ones: a bad value means a damaged map.
+  if (std::any_of(wafer.dies.begin(), wafer.dies.end(), [](std::uint8_t d) { return d > 2; })) {
+    throw std::invalid_argument("die values must be 0, 1 or 2");
+  }
   std::fill_n(out, kInputFloats, 0.0f);
   constexpr std::size_t plane = kImageSize * kImageSize;
   for (std::size_t row = 0; row < kImageSize; ++row) {
     const std::uint8_t* source = &wafer.dies[nearest(row, wafer.height) * wafer.width];
     for (std::size_t col = 0; col < kImageSize; ++col) {
       const std::size_t die = source[nearest(col, wafer.width)];
-      if (die > 2) throw std::invalid_argument("die values must be 0, 1 or 2");
       out[die * plane + row * kImageSize + col] = 1.0f;
     }
   }

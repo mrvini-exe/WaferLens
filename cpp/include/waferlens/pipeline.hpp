@@ -27,6 +27,7 @@ struct WaferResult {
 };
 
 // Temperature and thresholds stored in the ONNX file by waferlens.quant.infer.
+// Throws if one is missing, since wafers would then never be flagged as unknown.
 OperatingPoint operating_point_from(const OrtModel& model);
 
 // Classify a stream of wafers:
@@ -38,7 +39,8 @@ OperatingPoint operating_point_from(const OrtModel& model);
 // completion order; use WaferResult::id to restore the original order.
 //
 // If the source, a worker or the sink throws, the pipeline stops, joins its
-// threads and rethrows the first error. Returns the number of wafers classified.
+// threads and rethrows the first error. A `source` that is blocked waiting for a
+// wafer delays this until it returns. Returns the number of wafers classified.
 std::uint64_t run_pipeline(const OrtModel& model, const PipelineOptions& options,
                            const std::function<std::optional<WaferMap>()>& source,
                            const std::function<void(const WaferResult&)>& sink);

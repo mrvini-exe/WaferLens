@@ -4,6 +4,7 @@
 #include <exception>
 #include <mutex>
 #include <stdexcept>
+#include <string>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -22,10 +23,18 @@ struct Job {
 }  // namespace
 
 OperatingPoint operating_point_from(const OrtModel& model) {
+  const auto required = [&](const char* key) {
+    const auto value = model.metadata_number(key);
+    if (!value) {
+      throw std::runtime_error(std::string("model has no ") + key +
+                               "; run `python -m waferlens.quant.infer`");
+    }
+    return *value;
+  };
   OperatingPoint point;
-  point.temperature = model.metadata_number("temperature").value_or(1.0);
-  point.energy_threshold = model.metadata_number("energy_threshold");
-  point.msp_threshold = model.metadata_number("msp_threshold");
+  point.temperature = required("temperature");
+  point.energy_threshold = required("energy_threshold");
+  point.msp_threshold = required("msp_threshold");
   if (!(point.temperature > 0)) throw std::runtime_error("model temperature must be positive");
   return point;
 }
@@ -69,7 +78,13 @@ std::uint64_t run_pipeline(const OrtModel& model, const PipelineOptions& options
         result.queue_wait = started - job->arrived;
         result.service_time = Clock::now() - started;
         std::lock_guard lock(sink_mutex);
-        sink(result);
+        if (failed) return;  // another worker may have failed while this one waited
+        try {
+          sink(result);
+        } catch (...) {  // record it before the lock lets the next worker in
+          fail();
+          return;
+        }
         ++classified;
       }
     } catch (...) {

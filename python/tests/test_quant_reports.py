@@ -41,7 +41,9 @@ def quant_run(smoke_run, tmp_path_factory):
             calibrate_method=calibrate,
         )  # fmt: skip
         model = onnx.load(int8_path(out, method))
-        set_metadata(model, {"fp32_digest": graph_digest(onnx.load(fp32_path(out)))})
+        # The old temperature must be replaced, not kept.
+        digest = graph_digest(onnx.load(fp32_path(out)))
+        set_metadata(model, {"fp32_digest": digest, "temperature": 123.0})
         onnx.save(model, int8_path(out, method))
     infer.main(["--out", str(out)])
     return out

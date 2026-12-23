@@ -124,6 +124,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     logits = FoldedNet(layers)(torch.from_numpy(golden["inputs"])).numpy()
     check_parity("wafernet.wlbin vs golden logits", logits, golden["logits"], bound=1e-4)
 
+    # The C++ tests compare their INT8 logits with these.
+    for method in METHODS:
+        session = ort.InferenceSession(str(int8_path(out, method)))
+        np.save(folder / f"int8_{method}_logits.npy", session.run(["logits"], {"input": golden["inputs"]})[0])
+
     variants = {m: analyse(int8_path(out, m), layers, golden) for m in METHODS}
     source = load_metadata(onnx.load(out / "models" / "wafernet.onnx"))["data_source"]
     payload = {

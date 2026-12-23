@@ -31,10 +31,24 @@ def test_operating_point_counts_both_sides():
 def test_drift_interval_is_paired(rng):
     known, unknown = rng.normal(0, 1, 2000), rng.normal(0.5, 1, 300)
     # Same scores, so no drift at all, even though each AUROC alone is uncertain.
-    assert auroc_drift_interval((known, unknown), (known, unknown), seed=0) == [0.0, 0.0]
-    worse = auroc_drift_interval((known, unknown), (known, unknown - 1.0), seed=0)
+    lots = (np.arange(2000) // 10, np.arange(300) // 10)
+    assert auroc_drift_interval((known, unknown), (known, unknown), lots, seed=0) == [0.0, 0.0]
+    worse = auroc_drift_interval((known, unknown), (known, unknown - 1.0), lots, seed=0)
     drift = auroc(known, unknown - 1.0) - auroc(known, unknown)
     assert worse[0] < drift < worse[1] < 0
+
+
+def test_drift_interval_resamples_whole_lots(rng):
+    # Wafers of a lot move together here, so 30 lots are 30 observations, not 300.
+    known = rng.normal(0, 1, 2000)
+    shift = np.repeat(rng.normal(0, 1, 30), 10)
+    unknown = rng.normal(0, 0.1, 300)
+    changed = (known, unknown + shift)
+    by_lot = (np.arange(2000), 10_000 + np.arange(300) // 10)
+    by_wafer = (np.arange(2000), 10_000 + np.arange(300))
+    wide = auroc_drift_interval((known, unknown), changed, by_lot, seed=0)
+    narrow = auroc_drift_interval((known, unknown), changed, by_wafer, seed=0)
+    assert wide[1] - wide[0] > 2 * (narrow[1] - narrow[0])
 
 
 def test_report_tracks_energy_and_msp_for_every_variant(quant_run):  # noqa: F811
@@ -67,9 +81,15 @@ def test_clipping_alone_leaves_values_inside_the_range_exact(quant_run):  # noqa
     torch.testing.assert_close(wide, exact, atol=1e-4, rtol=0)  # no rounding is applied
     narrow = clipped_logits(layers, _limits(layers, 0.1), [x])
     assert (narrow - exact).abs().max() > 0.1
+    only_last = clipped_logits(layers, _limits(layers, 0.1), [x], which={5})
+    assert not torch.equal(only_last, narrow) and not torch.equal(only_last, exact)
+    assert torch.equal(clipped_logits(layers, _limits(layers, 0.1), [x], which=set()), wide)
 
 
 def test_report_separates_clipping_from_rounding(quant_run):  # noqa: F811
     ood_drift.main(["--out", str(quant_run), "--resamples", "5"])
-    ablation = _load(quant_run, "quant_ood_report")["fp32_with_entropy_clipping"]
-    assert set(ablation) == {"energy", "max_softmax", "accuracy"}
+    report = _load(quant_run, "quant_ood_report")
+    for name in ("all_layers", "last_conv_only"):
+        entry = report["fp32_with_entropy_clipping"][name]
+        assert set(entry) == {"energy", "max_softmax", "accuracy"}
+        assert 0 <= entry["max_softmax"]["auroc"] <= 1

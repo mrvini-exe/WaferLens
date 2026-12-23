@@ -3,14 +3,18 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <fstream>
 #include <future>
+#include <iterator>
 #include <stdexcept>
+#include <string>
 #include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "artifacts.hpp"
+#include "temp_file.hpp"
 
 namespace {
 
@@ -147,7 +151,41 @@ TEST(Pipeline, RejectsZeroWorkers) {
 TEST(Pipeline, ReadsTheOperatingPointFromTheModel) {
   const auto point = waferlens::operating_point_from(model());
   EXPECT_EQ(point.temperature, *model().metadata_number("temperature"));
+  ASSERT_TRUE(point.energy_threshold.has_value());
   EXPECT_EQ(point.energy_threshold, model().metadata_number("energy_threshold"));
+  ASSERT_TRUE(point.msp_threshold.has_value());
+  EXPECT_EQ(point.msp_threshold, model().metadata_number("msp_threshold"));
+}
+
+TEST(Pipeline, RefusesAModelWithoutItsOwnOperatingPoint) {
+  // This is what quant.quantize writes before quant.infer has run. Serving it
+  // would silently switch off both unknown flags.
+  std::ifstream in(artifacts_dir() / "models" / "wafernet.onnx", std::ios::binary);
+  std::string bytes((std::istreambuf_iterator<char>(in)), {});
+  for (std::size_t at = 0; (at = bytes.find("msp_threshold", at)) != std::string::npos;) {
+    bytes.replace(at, 13, "xxx_threshold");
+  }
+  const TempFile file(bytes);
+  const OrtModel unfinished(file.path());
+  EXPECT_THROW(waferlens::operating_point_from(unfinished), std::runtime_error);
+}
+
+TEST(Pipeline, AFailedSinkIsNeverCalledAgain) {
+  for (int round = 0; round < 20; ++round) {
+    int calls = 0;
+    within_deadline([&] {
+      const auto endless = [] { return std::optional<WaferMap>(make_wafer(1)); };
+      EXPECT_THROW(run_pipeline(model(), with(4), endless,
+                                [&](const WaferResult&) {
+                                  ++calls;
+                                  // Give the other workers time to queue up behind this call.
+                                  std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                                  throw std::domain_error("sink");
+                                }),
+                   std::domain_error);
+    });
+    ASSERT_EQ(calls, 1);
+  }
 }
 
 }  // namespace

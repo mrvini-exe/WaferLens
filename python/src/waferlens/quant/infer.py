@@ -58,10 +58,12 @@ def run_model(path: Path, arrays: WaferArrays, threads: int) -> np.ndarray:
     return np.concatenate(batches)
 
 
-def store_operating_point(path: Path, logits: torch.Tensor, labels: torch.Tensor) -> None:
+def store_operating_point(
+    path: Path, logits: torch.Tensor, labels: torch.Tensor, keep_existing: bool
+) -> None:
     """Fit temperature and thresholds on ``calib`` and write them into the file.
 
-    Values already there (the FP32 model has its own from training) are kept.
+    ``keep_existing`` is for the FP32 model, whose values come from training.
     """
     model = onnx.load(path)
     fitted = {
@@ -70,7 +72,7 @@ def store_operating_point(path: Path, logits: torch.Tensor, labels: torch.Tensor
         "msp_threshold": energy_threshold(msp_score(logits)),
     }
     before = load_metadata(model)
-    set_metadata(model, fitted | before)
+    set_metadata(model, fitted | before if keep_existing else before | fitted)
     onnx.save(model, path)
 
 
@@ -114,7 +116,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         for split, data in arrays.items():
             content[f"{variant}/{split}"] = run_model(path, data, args.threads)
         store_operating_point(
-            path, torch.from_numpy(content[f"{variant}/calib"]), arrays["calib"].labels
+            path,
+            torch.from_numpy(content[f"{variant}/calib"]),
+            arrays["calib"].labels,
+            keep_existing=variant == FP32,
         )
         print(f"{variant}: done")
     np.savez(cache_path(args.out), **content)
