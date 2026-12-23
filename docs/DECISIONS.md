@@ -59,3 +59,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** Energy keeps the logit magnitude that softmax discards. Donut must not influence any setting, or it stops being unknown.
 **Decision.** The score uses `T = 1`. The threshold is the 95th percentile of energy on `calib`. The fitted temperature is used only for confidence. Max-softmax is reported next to it as a baseline.
 **Consequence.** 5% of known wafers are flagged by design. AUROC is also reported against defects only, because "none" makes up most of the test set and can hide poor separation.
+
+## ADR-012: The shortcut audit has control classes and edits native maps
+**Context.** A model that fails on shuffled wafers may only be confused by strange inputs, which would not prove it reads patterns. Shuffling after resizing would also break up the block texture of upscaled dies.
+**Decision.** Shuffle at native resolution, then resize. Random and Near-full act as controls that must survive. A mask-only variant tests for leaks through wafer outline and grid size.
+**Consequence.** The audit is valid only if `control_retention` stays high. Read that number before `spatial_retention`.
