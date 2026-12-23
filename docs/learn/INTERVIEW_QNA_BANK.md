@@ -64,3 +64,30 @@ figures stay out until `artifacts/reports/` holds results from real data.
 | Why your own weight format? | No protobuf, 64-byte aligned tensors, usable straight from a mapped file, CRC for damage. |
 | Why not require bit-exact float parity? | Order of operations, FMA and thread count change rounding. We use `max_abs_diff < 1e-5`. |
 | How do you know your tests are good? | We broke the code on purpose in over 20 places. Two breakages went unnoticed, and an independent review found more gaps. All now have tests. |
+| Does your OOD detection work? | Not well. Energy AUROC is 0.218 on Donut, max-softmax 0.602. Donut gets larger Loc logits than real Loc wafers. |
+| Why not flip the sign of the energy score? | That would tune the method on the unknown class. |
+
+## Phase 3: Quantization ([guide](03_quantization_and_amd_quark.md))
+
+| Question | Answer |
+|---|---|
+| Affine quantization formula? | `q = clip(round(x / s) + z)`, `x' = s (q - z)`. |
+| Which two errors does it cause? | Rounding inside the range, clipping outside. Calibration trades one for the other. |
+| Why uint8 for activations? | After ReLU nothing is negative, so symmetric int8 wastes a bit. |
+| Why symmetric weights? | `z_w = 0` removes a correction term that depends on the input. |
+| Why per-channel weights? | BN folding gives channels different ranges. Each output channel has its own accumulator, so it costs nothing. |
+| Why not per-channel activations? | One sum mixes all input channels, so they need a common scale. |
+| Where did your ReLUs go? | With zero point 0, clipping at code 0 is the ReLU. |
+| Bias format? | int32 with scale `s_x s_w`, so it adds directly to the accumulator. |
+| MinMax, Percentile, Entropy? | Largest value; largest value without rare outliers; smallest KL divergence between histograms. |
+| Which one did you choose, and how? | MinMax, by macro-F1 on the calibration split. Percentile was higher on test, which is not a valid reason. |
+| INT8 result? | 97.91% accuracy against 97.89%, 44 of 25,233 predictions changed, 3.56x smaller. |
+| Why did Entropy do worse? | It clipped conv 5 at 6.5 although values reach 60.7. Logit SQNR fell to 11 dB. |
+| What is SQNR? | Signal power over quantization noise power, in dB. About 6 dB per bit. |
+| Cumulative or isolated SQNR? | Isolated. Cumulative noise blames a layer for what earlier layers did. |
+| Most sensitive layer? | The linear layer. It has almost no MACs, so it is cheap to keep in FP32 if needed. |
+| What did INT8 do to OOD detection? | Little with MinMax. Entropy raised max-softmax AUROC to 0.727, and clipping alone reproduces 0.719. |
+| Must thresholds be fitted again after quantization? | Yes. It is free, needs only calibration data, and matters more when a method clips. |
+| QDQ or QOperator? | QDQ: a float graph with markers. Each backend chooses its integer kernels. |
+| What does VNNI change? | u8 x s8 products add straight into int32. `vpmaddubsw` goes through int16 and can saturate. |
+| How do you know your mutation tests work? | Run a control with no mutation. Ours once failed for an unrelated reason and reported everything as caught. |

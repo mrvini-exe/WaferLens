@@ -1,7 +1,7 @@
 # 02: CNN, OOD Detection, Explainability and BN Folding
 
-No accuracy figures appear here. Real ones will be in `artifacts/reports/` after
-the Colab run. Numbers marked *smoke* come from synthetic wafers and only
+Section 3 has the real WM-811K results; every number there comes from
+`artifacts/reports/`. Numbers marked *smoke* come from synthetic wafers and only
 illustrate a mechanism.
 
 ## 1. First-principles concepts and exact math
@@ -86,7 +86,7 @@ ECE = sum_b (n_b / N) * | accuracy(b) - confidence(b) |
 
 Temperature scaling fits one number, `T* = argmin NLL(softmax(z / T))`. It keeps
 the ranking of the classes, so accuracy cannot change. Focal loss tends to give
-under-confident outputs, so expect `T* < 1` (*smoke*: 0.05).
+under-confident outputs, so expect `T* < 1` (ours: 0.471).
 
 ### 1.6 Grad-CAM
 
@@ -163,7 +163,57 @@ Random and Near-full are **controls**. They are defined by density and must surv
 
 ---
 
-## 3. Bugs, edge cases and traps
+## 3. Real results on WM-811K
+
+Trained on Colab (T4, 30 epochs, best epoch 23). Test set: 25,233 wafers from
+lots never seen in training, plus 555 Donut wafers.
+
+| Measure | Value | Report |
+|---|---|---|
+| Accuracy | 97.89% | `eval_report.json` |
+| Macro-F1 | 0.8896 | `eval_report.json` |
+| Weakest classes (F1) | Loc 0.746, Scratch 0.767 | `eval_report.json` |
+| Temperature | 0.471 | `eval_report.json` |
+| ECE before, after | 0.0982, 0.0038 | `eval_report.json` |
+| Shortcut audit: spatial, control retention | 0.0015, 1.014 | `shortcut_report.json` |
+
+`T* < 1` means the raw model was under-confident, which is the usual effect of
+focal loss.
+
+### Open-set detection does not work well here
+
+| Score | AUROC, all known | AUROC, defects only | FPR@95 |
+|---|---|---|---|
+| Energy | **0.218** | 0.495 | 0.932 |
+| Max-softmax | **0.602** | 0.635 | 0.721 |
+
+An AUROC of 0.5 is a coin toss. At 0.218 the energy score is not merely weak, it
+is **backwards**: Donut usually looks *more* familiar than a real known wafer.
+
+What we measured (median energy per class, `quant_ood_report.json`):
+
+```
+more familiar                                                    less familiar
+Edge-Ring  Near-full  DONUT  Center  Random  Scratch  none   Loc    Edge-Loc
+ -14.3       -9.6     -5.5    -4.4    -4.1    -3.5   -3.4   -2.7     -2.5
+```
+
+- 444 of 555 Donut wafers are called Loc, with a median top logit of 5.3. Real Loc wafers reach only 2.4. A donut is a large, clean blob of failures, so it excites the "local cluster" features more than most real Loc wafers do.
+- 86% of the known test wafers are "none", and their logits are small. That pulls the energy AUROC below 0.5.
+- Max-softmax compares logits with each other, so it is not affected by the difference in scale between classes. It still separates poorly.
+
+What we suspect but did **not** test: class-weighted focal loss stops pushing a
+logit up once a wafer is classified safely, so an easy majority class such as
+"none" keeps small logits. Confirming that needs a second training run with plain
+cross-entropy.
+
+**Do not flip the sign of the energy score.** It would turn 0.218 into 0.782,
+but the choice would come from looking at Donut, and it would be wrong for the
+next unknown class.
+
+---
+
+## 4. Bugs, edge cases and traps
 
 **Gaps we found by breaking our own code on purpose**
 
@@ -178,13 +228,13 @@ Random and Near-full are **controls**. They are defined by density and must surv
 6. **`log(softmax(z))` underflows** to `-inf` for large logits. Use `log_softmax`.
 7. **AUROC flattered by "none".** Most of the test set is "none", which is easy to tell from Donut. We also report AUROC against defects only.
 8. **Tuning the OOD method on Donut.** Choosing `T` or the score by its Donut result turns the unknown class into a validation class.
-9. **Energy detection can simply fail.** (*Smoke*: every Donut was called "Center", with AUROC below 0.5.) A class that looks like a known one gets large logits. Report it if it happens on real data too.
+9. **Energy detection can simply fail.** It did on the real data (section 3). An unknown that looks like an exaggerated known class gets large logits.
 10. **Grad-CAM shows evidence, not cause.** (*Smoke*: for Edge-Loc the heat sat on the clean area beside the defect.) Our last map is only 8x8, so each cell covers 8x8 pixels.
 11. **Temperature scaling and energy.** The two temperatures are different settings. Energy uses `T = 1`.
 
 ---
 
-## 4. Mock AMD interview Q&A
+## 5. Mock AMD interview Q&A
 
 **Q1. Derive BN folding and say when it is exact.**
 `W' = sW`, `b' = s(b - mean) + beta`, with `s = gamma / sqrt(var + eps)`. Exact in real arithmetic in eval mode, when batch norm directly follows the convolution.
@@ -200,7 +250,8 @@ It removes a layer that would need its own scale. But folding can spread weight 
 
 **Q4. Why energy instead of max-softmax?**
 Softmax ignores a shift common to all logits; energy keeps it. Low evidence for every class shows up in energy only.
-*Follow-up: when does energy fail?* When the unknown resembles a known class and triggers large logits.
+*Follow-up: did it work for you?* No. AUROC was 0.218, against 0.602 for max-softmax. Donut triggers larger Loc logits than real Loc wafers do.
+*Follow-up: then why not flip the sign?* That would be tuning on the unknown class.
 
 **Q5. How did you choose the OOD threshold?**
 The 95th percentile of energy on known calibration wafers. No Donut wafer was used, because in production you have no examples of the unknown.

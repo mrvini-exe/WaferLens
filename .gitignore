@@ -27,6 +27,7 @@ perf.data*
 # --- Python ---
 .venv/
 .venv-*/
+quantized_info.csv
 __pycache__/
 *.py[cod]
 .pytest_cache/

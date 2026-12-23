@@ -139,12 +139,22 @@ Each stage is `python -m waferlens.<name> --out artifacts` and reads what the pr
 | `explain` | Grad-CAM figure, shortcut audit |
 | `export` | Fold, check parity, write ONNX, `.wlbin`, golden tensors |
 
+Phase 3 adds stages in `waferlens.quant`. `quantize` runs in `.venv-quark`, the rest in `.venv`.
+
+| Stage | Does |
+|---|---|
+| `quant.quantize` | Quark INT8 export: MinMax, Percentile, Entropy |
+| `quant.infer` | Cache the logits of all four models; fit and store their temperature and thresholds |
+| `quant.report` | Accuracy, macro-F1, ECE, size |
+| `quant.ood_drift` | Energy and max-softmax AUROC, threshold re-fit, clipping ablation |
+| `quant.sqnr` | Per-layer noise against the golden tensors |
+
 Later stages refuse a checkpoint trained on another split, and `export` refuses thresholds fitted for another model (ADR-016).
 
 | Path | Content |
 |---|---|
-| `artifacts/models/` | `wafernet.onnx`, `wafernet.wlbin`, `metadata.json`, `calibration.json`, `wafernet.pth` (not committed) |
-| `artifacts/golden/` | 32 inputs and logits, layer activations for 4 samples, `manifest.json` |
+| `artifacts/models/` | `wafernet.onnx`, `wafernet_int8_*.onnx`, `wafernet.wlbin`, `metadata.json`, `calibration.json`, `wafernet.pth` (not committed) |
+| `artifacts/golden/` | 32 inputs and logits, layer activations for 4 samples (`.npy`, not committed), `manifest.json` |
 | `artifacts/calibration/` | `calib_maps.npz` for INT8 calibration (not committed) |
 | `artifacts/reports/` | JSON metrics and figures; every report names its `data_source` |
 

@@ -84,3 +84,28 @@ Format: context, decision, consequence. Newest last.
 **Context.** Stages run separately (ADR-010). After a new split, an old checkpoint's training wafers can be in the new test set, and nothing would look wrong.
 **Decision.** The checkpoint stores a hash of the split. `calibration.json` stores a hash of the weights. Later stages raise `StaleArtifactError` on a mismatch.
 **Consequence.** Changing the seed forces retraining, which is correct.
+
+## ADR-017: Rebuild the test split locally and prove that it is the same one
+**Context.** The Colab bundle has no test wafers, but INT8 accuracy and OOD drift must be measured on the laptop. Unpickling `LSWMD.pkl` normally needs more memory than the laptop has.
+**Decision.** `prepare --low-memory` leaves wafer maps on disk until their label is known, which keeps the peak at 1.6 GB. `quant.infer` compares the split's fingerprint with the one in the Colab checkpoint and refuses a mismatch.
+**Consequence.** FP32 and INT8 use exactly the wafers from the Colab reports. The dataset (2 GB) must be on the laptop to rerun Phase 3, but not to use its results.
+
+## ADR-018: uint8 activations, per-channel int8 weights, standard operators
+**Context.** Quark offers many formats, some of which need AMD's custom operators.
+**Decision.** Asymmetric uint8 activations, symmetric per-channel int8 weights, float scales, QDQ format. A test rejects any non-standard operator.
+**Consequence.** Any ONNX Runtime can run the files, and the u8 x s8 pairing fits VNNI. Power-of-two scales for AMD NPUs would need another export.
+
+## ADR-019: Each ONNX file carries its own temperature and thresholds
+**Context.** INT8 logits differ from FP32 logits, so FP32 calibration values do not belong to them. C++ should not need a JSON parser.
+**Decision.** `quant.infer` fits temperature, energy threshold and MSP threshold on `calib` for each model and stores them in the ONNX metadata. Model identity is a hash of the graph without metadata.
+**Consequence.** A model file is self-contained. The FP32 file from Colab gained one entry, `msp_threshold`; its graph is unchanged.
+
+## ADR-020: MinMax is the INT8 model we deploy
+**Context.** Percentile has the best macro-F1 on test (0.8928), MinMax the best on `calib` (0.8865).
+**Decision.** Choose on `calib`. The test set only reports.
+**Consequence.** We quote 0.8876 for INT8, not the best number in the table. The order differs between splits, so the gap is within noise.
+
+## ADR-021: Report energy and max-softmax, trust neither yet
+**Context.** On real data the energy score is worse than chance for Donut (AUROC 0.218), and max-softmax is weak (0.602). Entropy calibration raises the latter to 0.727 through clipping.
+**Decision.** Track both scores everywhere and return both flags from the C++ pipeline. Do not flip the energy sign, and do not adopt Entropy's clipping, because both ideas came from looking at Donut.
+**Consequence.** Open-set detection is an honest weak point. The next step is activation clipping (ReAct), validated on a different held-out class.
