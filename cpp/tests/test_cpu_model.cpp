@@ -74,7 +74,8 @@ INSTANTIATE_TEST_SUITE_P(Kernels, Parity,
                          ::testing::Values(Config{{Kernel::kNaive}, "naive"},
                                            Config{{Kernel::kIjk}, "ijk"},
                                            Config{{Kernel::kIkjScalar}, "ikj_scalar"},
-                                           Config{{Kernel::kIkj}, "ikj"}),
+                                           Config{{Kernel::kIkj}, "ikj"},
+                                           Config{{Kernel::kBlocked}, "blocked"}),
                          [](const auto& param) { return param.param.name; });
 
 TEST(CpuModel, ScoresAWaferLikeTheServingCode) {

@@ -4,6 +4,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "gemm_packed.hpp"
+#include "kernels.hpp"
 #include "waferlens/gemm.hpp"
 
 namespace waferlens {
@@ -14,9 +16,13 @@ constexpr std::pair<Kernel, const char*> kKernelNames[] = {
     {Kernel::kIjk, "ijk"},
     {Kernel::kIkjScalar, "ikj_scalar"},
     {Kernel::kIkj, "ikj"},
+    {Kernel::kBlocked, "blocked"},
 };
 
-void convolve(Kernel kernel, const ConvShape& s, const Layer& layer, const float* x, float* y) {
+bool uses_packing(Kernel kernel) { return kernel == Kernel::kBlocked; }
+
+void convolve(Kernel kernel, const ConvShape& s, const Layer& layer, const PackedWeights& packed,
+              const float* x, float* y) {
   if (kernel == Kernel::kNaive) {
     conv2d_naive(s, x, layer.weight.data(), layer.bias.data(), y);
     return;
@@ -26,6 +32,12 @@ void convolve(Kernel kernel, const ConvShape& s, const Layer& layer, const float
   const std::size_t pixels = s.out_pixels();
   for (std::size_t c = 0; c < s.out_channels; ++c) {
     std::fill_n(y + c * pixels, pixels, layer.bias[c]);
+  }
+  if (uses_packing(kernel)) {
+    Tensor<float> scratch({packed_scratch_size(s.patch(), pixels)});
+    gemm_packed(packed, 0, pixels, y, pixels, float_kernel_generic, scratch.data(),
+                MatrixColumns{columns.data(), pixels});
+    return;
   }
   auto* gemm = kernel == Kernel::kIjk         ? gemm_ijk
                : kernel == Kernel::kIkjScalar ? gemm_ikj_scalar
@@ -76,6 +88,9 @@ CpuModel::CpuModel(WlbinModel model, RuntimeOptions options)
         break;
     }
     shapes_.push_back(s);
+    packed_.push_back(layer.op == LayerOp::kConv2d && uses_packing(options_.kernel)
+                          ? PackedWeights(s.out_channels, s.patch(), layer.weight.data())
+                          : PackedWeights());
   }
   if (height != 1 || width != 1) throw std::invalid_argument("model does not end in one vector");
 }
@@ -97,7 +112,7 @@ void CpuModel::run(const float* input, float* logits, const Observer& observer) 
     Tensor<float> next({conv ? s.out_size() : layer.out_channels});
     switch (layer.op) {
       case LayerOp::kConv2d:
-        convolve(options_.kernel, s, layer, x, next.data());
+        convolve(options_.kernel, s, layer, packed_[i], x, next.data());
         break;
       case LayerOp::kGlobalAvgPool:
         global_avg_pool(x, s.in_channels, s.in_height * s.in_width, next.data());

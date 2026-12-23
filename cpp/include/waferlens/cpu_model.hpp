@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "waferlens/gemm.hpp"
 #include "waferlens/ops.hpp"
 #include "waferlens/tensor.hpp"
 #include "waferlens/wafer.hpp"
@@ -19,6 +20,7 @@ enum class Kernel {
   kIjk,        // im2col, then a matrix product in i-j-k order
   kIkjScalar,  // i-k-j order, auto-vectorization off
   kIkj,        // i-k-j order
+  kBlocked,    // cache blocks, packed operands, 6x16 register tile in plain C++
 };
 
 std::string to_string(Kernel kernel);
@@ -52,6 +54,7 @@ class CpuModel {
   WlbinModel model_;
   RuntimeOptions options_;
   std::vector<ConvShape> shapes_;  // one per layer; pooling and linear layers fill what applies
+  std::vector<PackedWeights> packed_;  // one per layer, empty where not needed
   std::size_t input_size_ = 0;
 };
 

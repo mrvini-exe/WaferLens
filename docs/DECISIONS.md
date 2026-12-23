@@ -134,3 +134,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** An optimized kernel can only be trusted against something simple enough to check by eye.
 **Decision.** `ops.cpp` holds textbook loops tested with hand-computed examples, and it passes the PyTorch gate on every layer. Later kernels are compared both with PyTorch and, on random shapes, with these loops. `MaxPool2D` is included for completeness, although WaferNet-Mini does not use it.
 **Consequence.** The gate of 1e-5 leaves little room: conv 5 has values so large that one float step is about 4e-6. A kernel that sums in an unlucky order could fail without being wrong, and would then need a relative bound.
+
+## ADR-027: Blocked GEMM with a 6x16 tile, 288-deep blocks and weights packed once
+**Context.** The CPU has 48 KiB L1d and 1.25 MiB L2 per core. Convolution weights never change.
+**Decision.** The register tile is 6 rows by 16 columns. C is row-major, so this gives 12 AVX2 accumulators; two FMA units with 4 cycles of latency need at least 8, and an 8-wide by 6 tile would have only 6. The depth block is 288, which puts one sliver of each operand in half of L1 and splits the deepest layer (576) in two equal parts. The packed block of B is limited to 512 KiB so that it stays in L2. Weights are packed when the model is loaded.
+**Consequence.** No loop over blocks of A is needed, because the packed weights of a whole layer fit in L2. The baseline kernel (SSE2) works on two rows of the tile at a time, since all six would need more registers than exist: that version was slower than plain i-k-j. The tests use whole numbers, for which float32 is exact, and so demand equality.
