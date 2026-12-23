@@ -178,3 +178,34 @@ A report with `data_source: synthetic` is a smoke test and must never be quoted 
 | Thresholds | Read from the ONNX metadata, so each model uses its own |
 
 `python -m waferlens.ort_bench --int8 minmax` measures it and writes `artifacts/reports/ort_bench.json`.
+
+## 9. Custom C++ runtime and the `.wlint8` format
+
+```
+ wafernet.wlbin ──► CpuModel  (FP32)    pad ──► per thread: gather + pack ──► 6x16 tile ──► bias, ReLU
+ wafernet_int8_minmax.wlint8 ──► Int8Model    the same with u8 x s8, 8x16 tile ──► requantize
+```
+
+| Contract | Rule |
+|---|---|
+| Reference | Naive loops; every other kernel is compared with them and with PyTorch or ONNX Runtime |
+| FP32 parity | Each layer within `1e-5` of PyTorch; the same bits for every thread count |
+| INT8 parity | The same integers from every kernel, and logits equal to ONNX Runtime's |
+| INT8 rounding | `q = clamp(rint(float(acc) * m), -z, 255 - z) + z`, `m = s_x s_w / s_y` in float32, halves to even |
+| Dispatch | Checked at run time; files with AVX code contain only intrinsics |
+
+`python -m waferlens.quant.export_int8` copies the integers of the Quark model into this file.
+Little-endian; tensors start at multiples of 64 bytes.
+
+```
+offset 0    header, 64 bytes
+            char[8] magic "WLINT8\0\0"
+            u32 version, u32 layer_count, u32 in_channels, u32 in_height, u32 in_width, u32 num_classes
+            f32 temperature, f32 energy_threshold
+            u64 payload_offset, u64 payload_bytes, u32 payload_crc32, f32 msp_threshold
+offset 64   layer_count records, 64 bytes each
+            u32 op, u32 in_channels, u32 out_channels, u32 kernel, u32 stride, u32 padding
+            i32 in_zero, i32 out_zero, f32 in_scale, f32 out_scale
+            u64 weight_offset, u64 weight_scale_offset, u64 bias_offset
+payload     int8 weights, float32 weight scales, int32 biases
+```

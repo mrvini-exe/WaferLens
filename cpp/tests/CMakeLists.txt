@@ -13,6 +13,7 @@ add_executable(waferlens_tests
   test_cpu_features.cpp
   test_cpu_model.cpp
   test_gemm.cpp
+  test_int8_model.cpp
   test_npy.cpp
   test_ops.cpp
   test_ring_buffer.cpp

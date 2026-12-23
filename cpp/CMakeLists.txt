@@ -47,14 +47,16 @@ add_library(waferlens_core STATIC
   src/cpu_features.cpp
   src/cpu_model.cpp
   src/gemm.cpp
+  src/int8_kernels.cpp
+  src/int8_model.cpp
   src/kernels.cpp
   src/npy.cpp
   src/ops.cpp
   src/wafer.cpp
   src/wlbin.cpp)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
-  target_sources(waferlens_core PRIVATE src/kernels_avx2.cpp)
-  set_source_files_properties(src/kernels_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+  target_sources(waferlens_core PRIVATE src/kernels_avx2.cpp src/int8_kernels_avx2.cpp)
+  set_source_files_properties(src/kernels_avx2.cpp src/int8_kernels_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
 endif()
 target_include_directories(waferlens_core PUBLIC include)
 target_link_libraries(waferlens_core

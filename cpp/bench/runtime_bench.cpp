@@ -1,6 +1,6 @@
 // Time one kernel configuration and print one line of JSON.
 //
-//   runtime_bench --kernel ikj --threads 1 --seconds 1 --model wafernet.wlbin --inputs inputs.npy
+//   runtime_bench --kernel ikj --threads 1 --seconds 1 --models artifacts/models --inputs inputs.npy
 //
 // Only inference is timed: the inputs are already encoded. One configuration
 // per process; python/src/waferlens/runtime_bench.py runs the whole ladder.
@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "waferlens/cpu_model.hpp"
+#include "waferlens/int8_model.hpp"
 #include "waferlens/npy.hpp"
 #include "waferlens/stats.hpp"
 
@@ -25,12 +26,9 @@ double microseconds(Clock::duration d) {
   return std::chrono::duration<double, std::micro>(d).count();
 }
 
-int run(const std::map<std::string, std::string>& args) {
-  const auto inputs = waferlens::load_npy<float>(args.at("--inputs"));
-  waferlens::RuntimeOptions options;
-  options.kernel = waferlens::kernel_from_string(args.at("--kernel"));
-  options.threads = std::stoi(args.at("--threads"));
-  const waferlens::CpuModel model(waferlens::load_wlbin(args.at("--model")), options);
+template <typename Model>
+int measure(const Model& model, const waferlens::Tensor<float>& inputs,
+            const std::map<std::string, std::string>& args) {
   const std::size_t count = inputs.shape().at(0);
   if (inputs.size() != count * model.input_size()) throw std::runtime_error("bad input shape");
   std::vector<float> logits(model.num_classes());
@@ -59,7 +57,7 @@ int run(const std::map<std::string, std::string>& args) {
   for (std::size_t i = 0; i < std::max<std::size_t>(3, latency.size() / 10); ++i) {
     auto last = Clock::now();
     model.run(inputs.data() + i % count * model.input_size(), logits.data(),
-              [&](std::size_t layer, const float*, std::size_t) {
+              [&](std::size_t layer, const auto*, std::size_t) {
                 const auto now = Clock::now();
                 layers[layer].push_back(microseconds(now - last));
                 last = now;
@@ -78,6 +76,26 @@ int run(const std::map<std::string, std::string>& args) {
   return EXIT_SUCCESS;
 }
 
+int run(const std::map<std::string, std::string>& args) {
+  const auto inputs = waferlens::load_npy<float>(args.at("--inputs"));
+  const std::string& kernel = args.at("--kernel");
+  const std::string models = args.at("--models") + "/";
+  const int threads = std::stoi(args.at("--threads"));
+  if (kernel.rfind("int8_", 0) == 0) {
+    waferlens::Int8Options options;
+    options.kernel = waferlens::int8_kernel_from_string(kernel);
+    options.threads = threads;
+    return measure(waferlens::Int8Model(
+                       waferlens::load_wlint8(models + "wafernet_int8_minmax.wlint8"), options),
+                   inputs, args);
+  }
+  waferlens::RuntimeOptions options;
+  options.kernel = waferlens::kernel_from_string(kernel);
+  options.threads = threads;
+  return measure(waferlens::CpuModel(waferlens::load_wlbin(models + "wafernet.wlbin"), options),
+                 inputs, args);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -88,7 +106,7 @@ int main(int argc, char** argv) {
     std::map<std::string, std::string> args{{"--kernel", "naive"},
                                             {"--threads", "1"},
                                             {"--seconds", "1"},
-                                            {"--model", "artifacts/models/wafernet.wlbin"},
+                                            {"--models", "artifacts/models"},
                                             {"--inputs", "artifacts/golden/inputs.npy"}};
     for (int i = 1; i + 1 < argc; i += 2) args[argv[i]] = argv[i + 1];
     if (argc % 2 == 0) throw std::invalid_argument("every option needs a value");

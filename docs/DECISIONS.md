@@ -149,3 +149,13 @@ Format: context, decision, consequence. Newest last.
 **Context.** GCC's OpenMP library is not instrumented, so ThreadSanitizer reports false races at every parallel region.
 **Decision.** `parallel_for` marks the start and the end of a region with `__tsan_release` and `__tsan_acquire`. No suppression file is used.
 **Consequence.** Races between threads inside a region are still found. We checked that by making all threads write the same pixels, which ThreadSanitizer reported.
+
+## ADR-030: Copy ONNX Runtime's requantization exactly, in float
+**Context.** An int32 sum must become a uint8 code. Fixed-point multiply and shift avoids float, but rounds differently from ONNX Runtime, which computed the logits our thresholds were fitted on.
+**Decision.** Convert to float32, multiply once, clamp, round halves to even. A NumPy version of the whole network proves in the Python tests that this arithmetic gives ONNX Runtime's logits.
+**Consequence.** The parity gate for INT8 is equality, which finds errors that a tolerance would hide. A target without a float unit would need the fixed-point form.
+
+## ADR-031: Exact INT8 products on AVX2, no `vpmaddubsw`
+**Context.** `vpmaddubsw` adds two u8 x s8 products in int16, and 2 x 255 x 127 does not fit.
+**Decision.** Widen even and odd bytes to int16 and use `vpmaddwd`, which adds in int32. The packed layout, groups of 4 values, is the one that VNNI needs.
+**Consequence.** Two multiplications where the unsafe version needs one, but the weights keep all 8 bits. A test with the most extreme values guards it. INT8 slivers are at most 9 KiB deep, so no cache blocking is needed.
