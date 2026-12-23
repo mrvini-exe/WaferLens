@@ -13,7 +13,7 @@
 
 ## Phase 1: Data integrity
 - [x] **C03** `feat(data)`: LSWMD loader, label normalisation, hash deduplication, synthetic fixtures
-- [ ] **C04** `feat(data)`: lot-grouped stratified splitter with Donut held out for OOD
+- [x] **C04** `feat(data)`: lot-grouped stratified splitter with Donut held out for OOD
 - [ ] **C05** `feat(data)`: nearest-neighbour `(3, 64, 64)` encoder and rotational augmentation
 
 ## Phase 2: Model, trust, export

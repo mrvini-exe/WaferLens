@@ -24,3 +24,13 @@ Format: context, decision, consequence. Newest last.
 **Context.** Identical maps with different labels mean at least one label is wrong.
 **Decision.** Remove the whole group. Duplicates that agree keep their first copy. The hash covers shape and bytes.
 **Consequence.** A few wafers are lost and no label is picked at random. Both counts go into the data report.
+
+## ADR-005: Send every lot that contains a Donut wafer to the test side
+**Context.** Holding out only the Donut wafers leaves their lot-mates in training. Wafers in a lot share tools and process history, so the "unknown" class would not be fully unknown.
+**Decision.** Such lots go to `test` as a whole, and their Donut wafers become `ood_test`. `assert_no_leakage` enforces it on every split.
+**Consequence.** The test split is no longer a purely random sample of lots, and it can exceed its 15% target. The split report records how many lots were forced.
+
+## ADR-006: A calibration split separate from validation
+**Context.** Validation picks the checkpoint. Fitting the temperature and the OOD threshold on the same wafers would make both look better than they are.
+**Decision.** Four splits by lot: train 65%, val 10%, calib 10%, test 15%. INT8 calibration in Phase 3 also uses `calib`.
+**Consequence.** Rare classes get few calibration wafers.
