@@ -43,6 +43,28 @@ target_link_libraries(waferlens_core
   PUBLIC OpenMP::OpenMP_CXX Threads::Threads
   PRIVATE waferlens_warnings)
 
+# ONNX Runtime is a downloaded binary, so the core library builds without it.
+set(ONNXRUNTIME_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/onnxruntime" CACHE PATH
+    "Folder with ONNX Runtime's include/ and lib/")
+find_path(ONNXRUNTIME_INCLUDE_DIR onnxruntime_cxx_api.h
+  HINTS "${ONNXRUNTIME_ROOT}/include" PATH_SUFFIXES onnxruntime)
+find_library(ONNXRUNTIME_LIBRARY onnxruntime HINTS "${ONNXRUNTIME_ROOT}/lib")
+if(ONNXRUNTIME_INCLUDE_DIR AND ONNXRUNTIME_LIBRARY)
+  set(WAFERLENS_HAS_ORT TRUE)
+  add_library(onnxruntime SHARED IMPORTED)
+  set_target_properties(onnxruntime PROPERTIES
+    IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_INCLUDE_DIR}")
+  add_library(waferlens_ort STATIC src/ort_model.cpp)
+  target_link_libraries(waferlens_ort
+    PUBLIC waferlens_core
+    PRIVATE onnxruntime waferlens_warnings)
+else()
+  set(WAFERLENS_HAS_ORT FALSE)
+  message(WARNING "ONNX Runtime not found: serving code and its tests are NOT built. "
+                  "Run scripts/fetch_onnxruntime.sh first.")
+endif()
+
 if(WAFERLENS_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)

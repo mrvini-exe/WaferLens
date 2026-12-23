@@ -34,7 +34,7 @@
 
 ## Phase 4: C++ serving with ONNX Runtime
 - [x] **C16** `feat(cpp)`: 64-byte aligned RAII tensor, `.npy` and `.wlbin` readers
-- [ ] **C17** `feat(cpp)`: ONNX Runtime session wrapper and golden parity test
+- [x] **C17** `feat(cpp)`: ONNX Runtime session wrapper and golden parity test
 - [ ] **C18** `feat(cpp)`: bounded mutex/condition_variable ring buffer
 - [ ] **C19** `feat(cpp)`: multithreaded inference pipeline
 - [ ] **C20** `bench(cpp)`: p50/p95/p99 latency and throughput harness
