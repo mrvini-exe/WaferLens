@@ -23,6 +23,17 @@ def max_softmax_score(logits: torch.Tensor) -> torch.Tensor:
     return 1.0 - logits.softmax(dim=1).amax(dim=1)
 
 
+def msp_score(logits: torch.Tensor) -> np.ndarray:
+    """``max_softmax_score`` as the summed probability of all other classes.
+
+    ``1 - max`` rounds to 0 for very confident wafers, which would tie them.
+    """
+    logits = logits.double()
+    top = logits.argmax(1, keepdim=True)
+    rest = logits.scatter(1, top, -torch.inf)
+    return (rest.logsumexp(1) - logits.logsumexp(1)).exp().numpy()
+
+
 def energy_threshold(known: np.ndarray, keep: float = 0.95) -> float:
     """Threshold that accepts a share ``keep`` of known wafers."""
     return float(np.quantile(known, keep))

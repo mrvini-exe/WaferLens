@@ -1,0 +1,126 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T18:08:44+00:00",
+  "versions": {
+    "python": "3.14.4",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "test_wafers": 25233,
+  "calib_wafers": 16773,
+  "variants": {
+    "fp32": {
+      "accuracy": 0.9789164982364364,
+      "macro_f1": 0.8895920269312552,
+      "calib_macro_f1": 0.88661479203983,
+      "f1_per_class": {
+        "none": 0.9915595317494997,
+        "Center": 0.9173290937996821,
+        "Edge-Loc": 0.8512820512820513,
+        "Edge-Ring": 0.9838255977496484,
+        "Loc": 0.7457983193277311,
+        "Near-full": 1.0,
+        "Random": 0.8597285067873304,
+        "Scratch": 0.7672131147540984
+      },
+      "ece": {
+        "uncalibrated": 0.09815531233254367,
+        "fp32_temperature": 0.00382646235629579,
+        "refit_temperature": 0.00382646235629579
+      },
+      "temperature": 0.4707466703729398,
+      "vs_fp32": {
+        "predictions_changed": 0,
+        "wrong_to_right": 0,
+        "right_to_wrong": 0
+      },
+      "file_bytes": 580744,
+      "size_ratio": 1.0
+    },
+    "minmax": {
+      "accuracy": 0.9790750208060872,
+      "macro_f1": 0.887604906961525,
+      "calib_macro_f1": 0.8864639001058915,
+      "f1_per_class": {
+        "none": 0.9915417854187736,
+        "Center": 0.9207606973058637,
+        "Edge-Loc": 0.8510324483775811,
+        "Edge-Ring": 0.9841716496658459,
+        "Loc": 0.7420042643923241,
+        "Near-full": 0.975609756097561,
+        "Random": 0.8623853211009175,
+        "Scratch": 0.7733333333333333
+      },
+      "ece": {
+        "uncalibrated": 0.0961899091607537,
+        "fp32_temperature": 0.00393734987437907,
+        "refit_temperature": 0.004280699357424065
+      },
+      "temperature": 0.47269097730783277,
+      "vs_fp32": {
+        "predictions_changed": 44,
+        "wrong_to_right": 23,
+        "right_to_wrong": 19
+      },
+      "file_bytes": 163101,
+      "size_ratio": 3.5606403394215853
+    },
+    "percentile": {
+      "accuracy": 0.979392065945389,
+      "macro_f1": 0.8928007460218945,
+      "calib_macro_f1": 0.881929842196093,
+      "f1_per_class": {
+        "none": 0.9915649635707555,
+        "Center": 0.9224683544303798,
+        "Edge-Loc": 0.8533724340175953,
+        "Edge-Ring": 0.9852112676056338,
+        "Loc": 0.7451820128479657,
+        "Near-full": 1.0,
+        "Random": 0.867579908675799,
+        "Scratch": 0.777027027027027
+      },
+      "ece": {
+        "uncalibrated": 0.09649201523311375,
+        "fp32_temperature": 0.003448916345885519,
+        "refit_temperature": 0.0036441901277873123
+      },
+      "temperature": 0.4745987313015623,
+      "vs_fp32": {
+        "predictions_changed": 46,
+        "wrong_to_right": 27,
+        "right_to_wrong": 15
+      },
+      "file_bytes": 163104,
+      "size_ratio": 3.5605748479497743
+    },
+    "entropy": {
+      "accuracy": 0.9766971822613244,
+      "macro_f1": 0.873778543585296,
+      "calib_macro_f1": 0.8803764281616457,
+      "f1_per_class": {
+        "none": 0.9905032802679268,
+        "Center": 0.9179566563467493,
+        "Edge-Loc": 0.8077821011673152,
+        "Edge-Ring": 0.9845288326300985,
+        "Loc": 0.723175965665236,
+        "Near-full": 1.0,
+        "Random": 0.8839285714285714,
+        "Scratch": 0.6823529411764706
+      },
+      "ece": {
+        "uncalibrated": 0.09580041849456813,
+        "fp32_temperature": 0.004256780439611234,
+        "refit_temperature": 0.003876075153897342
+      },
+      "temperature": 0.4823892444135075,
+      "vs_fp32": {
+        "predictions_changed": 215,
+        "wrong_to_right": 75,
+        "right_to_wrong": 131
+      },
+      "file_bytes": 163101,
+      "size_ratio": 3.5606403394215853
+    }
+  }
+}
