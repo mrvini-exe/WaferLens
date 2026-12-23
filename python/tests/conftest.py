@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from waferlens import evaluate, prepare, train
 from waferlens.data.loader import normalize_frame
 from waferlens.data.synthetic import make_synthetic_lswmd
 
@@ -20,3 +21,13 @@ def clean_frame(raw_frame) -> pd.DataFrame:
 @pytest.fixture
 def rng() -> np.random.Generator:
     return np.random.default_rng(1234)
+
+
+@pytest.fixture(scope="session")
+def smoke_run(tmp_path_factory):
+    """Output folder after prepare, train and evaluate on synthetic wafers."""
+    out = tmp_path_factory.mktemp("smoke")
+    prepare.main(["--synthetic", "--out", str(out)])
+    train.main(["--out", str(out), "--epochs", "8", "--batch-size", "64", "--device", "cpu"])
+    evaluate.main(["--out", str(out), "--device", "cpu"])
+    return out

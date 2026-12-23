@@ -19,7 +19,7 @@
 ## Phase 2: Model, trust, export
 - [x] **C06** `feat(model)`: WaferNet-Mini and class-weighted focal loss
 - [x] **C07** `feat(train)`: modular training loop, metrics, checkpointing
-- [ ] **C08** `feat(ood)`: energy-based OOD detector, ECE, temperature scaling
+- [x] **C08** `feat(ood)`: energy-based OOD detector, ECE, temperature scaling
 - [ ] **C09** `feat(xai)`: Grad-CAM and shuffled-die shortcut audit
 - [ ] **C10** `feat(export)`: Conv+BN folding, ONNX, `.wlbin`, golden tensors, pipeline, Colab notebook
 

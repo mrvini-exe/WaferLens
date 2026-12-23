@@ -54,3 +54,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** Colab sessions disconnect, and training is the expensive step.
 **Decision.** `prepare`, `train`, `evaluate` and `export` are separate commands that communicate through the `--out` folder. Each report must state its `data_source`, and synthetic runs must name an output folder.
 **Consequence.** Any stage can be rerun alone. Synthetic numbers cannot silently end up in `artifacts/`.
+
+## ADR-011: Energy score at T = 1, threshold from known wafers only
+**Context.** Energy keeps the logit magnitude that softmax discards. Donut must not influence any setting, or it stops being unknown.
+**Decision.** The score uses `T = 1`. The threshold is the 95th percentile of energy on `calib`. The fitted temperature is used only for confidence. Max-softmax is reported next to it as a baseline.
+**Consequence.** 5% of known wafers are flagged by design. AUROC is also reported against defects only, because "none" makes up most of the test set and can hide poor separation.
