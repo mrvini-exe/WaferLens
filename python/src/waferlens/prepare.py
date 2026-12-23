@@ -48,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument("--synthetic", action="store_true", help="smoke test on fake wafers")
     parser.add_argument("--out", help="output folder (default: artifacts; required with --synthetic)")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--low-memory", action="store_true", help="slower, for machines under 8 GB")
     return parser
 
 
@@ -61,7 +62,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.synthetic:
         frame, source = normalize_frame(make_synthetic_lswmd(seed=args.seed)), "synthetic"
     else:
-        frame, source = load_lswmd(args.data), "wm811k"
+        frame, source = load_lswmd(args.data, args.low_memory), "wm811k"
     unique, dedup = deduplicate(frame)
     split = split_by_lot(unique, seed=args.seed)
 

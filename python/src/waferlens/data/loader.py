@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from waferlens.constants import DIE_FAIL, KNOWN_CLASSES, OOD_CLASS
+from waferlens.data.lazy_pickle import materialize, read_lazy_pickle
 
 RAW_COLUMNS = ("waferMap", "lotName", "waferIndex", "failureType")
 _VALID_LABELS = frozenset((*KNOWN_CLASSES, OOD_CLASS))
@@ -66,8 +67,11 @@ def normalize_frame(raw: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def load_lswmd(path: str | Path) -> pd.DataFrame:
+def load_lswmd(path: str | Path, low_memory: bool = False) -> pd.DataFrame:
     """Read ``LSWMD.pkl`` and return the normalised table.
+
+    ``low_memory`` gives the same table but skips the maps of unlabelled wafers.
+    It is slower and needs about a quarter of the memory.
 
     Unpickling runs code from the file, so only open a copy you trust.
     """
@@ -77,6 +81,12 @@ def load_lswmd(path: str | Path) -> pd.DataFrame:
             f"{path} not found. Download LSWMD.pkl from "
             "https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map"
         )
+    if low_memory:
+        with _legacy_pandas_modules():
+            raw = read_lazy_pickle(path)
+        raw = raw.loc[raw["failureType"].map(flatten_label).notna().to_numpy()]
+        maps = materialize(raw["waferMap"], path)
+        return normalize_frame(raw.assign(waferMap=pd.Series(maps, index=raw.index, dtype=object)))
     with _legacy_pandas_modules():
         raw = None
         with contextlib.suppress(UnicodeDecodeError):
