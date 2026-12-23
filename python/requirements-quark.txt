@@ -1,0 +1,8 @@
+# AMD Quark environment (.venv-quark), separate from requirements.txt because
+# Quark 0.14 supports onnx 1.21-1.22 only. Create it with scripts/setup_quark_env.sh.
+torch>=2.4
+amd-quark==0.14.*
+onnx>=1.21,<1.23
+onnxruntime>=1.22.2,<=1.31.1  # the range Quark 0.14 names
+pandas>=2.2
+pytest>=8.0

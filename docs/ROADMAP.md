@@ -26,7 +26,7 @@
 **Handoff:** run `notebooks/train_colab.ipynb` on a T4, copy `artifacts/` back.
 
 ## Phase 3: Quantization with AMD Quark
-- [ ] **C11** `feat(quant)`: separate Quark environment (needs `onnx` 1.21-1.22), calibration reader over the lot-disjoint calibration split
+- [x] **C11** `feat(quant)`: separate Quark environment (needs `onnx` 1.21-1.22), calibration reader over the lot-disjoint calibration split
 - [ ] **C12** `feat(quant)`: Quark INT8 QDQ export with MinMax / Percentile / Entropy
 - [ ] **C13** `feat(quant)`: FP32 vs INT8 accuracy, ECE and size report
 - [ ] **C14** `feat(quant)`: OOD energy drift under INT8 and threshold re-fit
