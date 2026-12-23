@@ -46,7 +46,7 @@
 - [x] **C24** `perf(runtime)`: AVX2/FMA micro-kernel with runtime dispatch
 - [x] **C25** `perf(runtime)`: OpenMP parallelism and scaling study
 - [x] **C26** `feat(runtime)`: INT8 kernels with `int32` accumulation
-- [ ] **C27** `bench(runtime)`: `perf` counters and Roofline model
+- [x] **C27** `bench(runtime)`: `perf` counters and Roofline model
 - [ ] **C28** `docs`: README with measured results only, final interview bank pass
 
 ## Extensions

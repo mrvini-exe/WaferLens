@@ -1,0 +1,548 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T19:34:10+00:00",
+  "versions": {
+    "python": "3.14.4",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "system": {
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "logical_cpus": 8,
+    "governor": "powersave",
+    "load_average_before": 4.1259765625
+  },
+  "machine": {
+    "1": {
+      "threads": 1,
+      "fp32_avx2_gflops": 127.53,
+      "fp32_avx512_gflops": 124.309,
+      "int8_avx2_gmacs": 108.25,
+      "int8_vnni_gmacs": 242.233,
+      "l1_gbs": 213.014,
+      "l2_gbs": 118.013,
+      "l3_gbs": 48.7271,
+      "dram_read_gbs": 23.7149,
+      "dram_triad_gbs": 21.0572
+    },
+    "4": {
+      "threads": 4,
+      "fp32_avx2_gflops": 481.133,
+      "fp32_avx512_gflops": 431.965,
+      "int8_avx2_gmacs": 339.004,
+      "int8_vnni_gmacs": 686.233,
+      "l1_gbs": 601.36,
+      "l2_gbs": 331.783,
+      "l3_gbs": 183.724,
+      "dram_read_gbs": 44.1523,
+      "dram_triad_gbs": 21.0506
+    }
+  },
+  "fp32_ridge_points": {
+    "1": {
+      "l1_ops_per_byte": 0.5986930436497131,
+      "l2_ops_per_byte": 1.0806436579020955,
+      "l3_ops_per_byte": 2.6172294267461025,
+      "dram_read_ops_per_byte": 5.377631784236915
+    },
+    "4": {
+      "l1_ops_per_byte": 0.8000748303844618,
+      "l2_ops_per_byte": 1.4501436179671652,
+      "l3_ops_per_byte": 2.6187814330190937,
+      "dram_read_ops_per_byte": 10.897122007234051
+    }
+  },
+  "layers": [
+    {
+      "kernel": "naive",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 11.305663463504397,
+      "gops": 1.6435055194609178
+    },
+    {
+      "kernel": "naive",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 22.925373134328357,
+      "gops": 1.6588738440228443
+    },
+    {
+      "kernel": "naive",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 63.12328767123287,
+      "gops": 1.7105334324192056
+    },
+    {
+      "kernel": "naive",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 34.90909090909091,
+      "gops": 1.667102527367895
+    },
+    {
+      "kernel": "naive",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 67.76470588235294,
+      "gops": 1.760274565395807
+    },
+    {
+      "kernel": "naive",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 24.0,
+      "gops": 1.7351975111607962
+    },
+    {
+      "kernel": "naive",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 0.4413793103448276,
+      "gops": 1.2197736748064323
+    },
+    {
+      "kernel": "ijk",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 11.305663463504397,
+      "gops": 2.859567866319753
+    },
+    {
+      "kernel": "ijk",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 22.925373134328357,
+      "gops": 2.2322265061380895
+    },
+    {
+      "kernel": "ijk",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 63.12328767123287,
+      "gops": 1.9125117414420467
+    },
+    {
+      "kernel": "ijk",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 34.90909090909091,
+      "gops": 1.9981460818086922
+    },
+    {
+      "kernel": "ijk",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 67.76470588235294,
+      "gops": 1.929208011873076
+    },
+    {
+      "kernel": "ijk",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 24.0,
+      "gops": 1.9449489401605475
+    },
+    {
+      "kernel": "ijk",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 0.4413793103448276,
+      "gops": 1.1729667812142037
+    },
+    {
+      "kernel": "ikj_scalar",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 11.305663463504397,
+      "gops": 4.1682840272927395
+    },
+    {
+      "kernel": "ikj_scalar",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 22.925373134328357,
+      "gops": 4.3721433601423225
+    },
+    {
+      "kernel": "ikj_scalar",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 63.12328767123287,
+      "gops": 4.275306813085256
+    },
+    {
+      "kernel": "ikj_scalar",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 34.90909090909091,
+      "gops": 4.309728095572991
+    },
+    {
+      "kernel": "ikj_scalar",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 67.76470588235294,
+      "gops": 4.366176096380637
+    },
+    {
+      "kernel": "ikj_scalar",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 24.0,
+      "gops": 3.659695658243753
+    },
+    {
+      "kernel": "ikj_scalar",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 0.4413793103448276,
+      "gops": 1.1422197434467374
+    },
+    {
+      "kernel": "ikj",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 11.305663463504397,
+      "gops": 10.967076556921857
+    },
+    {
+      "kernel": "ikj",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 22.925373134328357,
+      "gops": 13.146530035690105
+    },
+    {
+      "kernel": "ikj",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 63.12328767123287,
+      "gops": 12.430595766540655
+    },
+    {
+      "kernel": "ikj",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 34.90909090909091,
+      "gops": 13.547999207550095
+    },
+    {
+      "kernel": "ikj",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 67.76470588235294,
+      "gops": 13.95764719802405
+    },
+    {
+      "kernel": "ikj",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 24.0,
+      "gops": 15.204980472526199
+    },
+    {
+      "kernel": "ikj",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 0.4413793103448276,
+      "gops": 1.7655172413793105
+    },
+    {
+      "kernel": "blocked",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 11.305663463504397,
+      "gops": 12.343373746111025
+    },
+    {
+      "kernel": "blocked",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 22.925373134328357,
+      "gops": 18.133331283757947
+    },
+    {
+      "kernel": "blocked",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 63.12328767123287,
+      "gops": 18.006456783056667
+    },
+    {
+      "kernel": "blocked",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 34.90909090909091,
+      "gops": 23.13999460559547
+    },
+    {
+      "kernel": "blocked",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 67.76470588235294,
+      "gops": 23.712590016633918
+    },
+    {
+      "kernel": "blocked",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 24.0,
+      "gops": 25.554110186243236
+    },
+    {
+      "kernel": "blocked",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 0.4413793103448276,
+      "gops": 2.039840637450199
+    },
+    {
+      "kernel": "simd",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 11.305663463504397,
+      "gops": 17.96819594224091
+    },
+    {
+      "kernel": "simd",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 22.925373134328357,
+      "gops": 31.618640461823507
+    },
+    {
+      "kernel": "simd",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 63.12328767123287,
+      "gops": 31.533064464930717
+    },
+    {
+      "kernel": "simd",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 34.90909090909091,
+      "gops": 52.48390810350868
+    },
+    {
+      "kernel": "simd",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 67.76470588235294,
+      "gops": 55.32312129579149
+    },
+    {
+      "kernel": "simd",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 24.0,
+      "gops": 66.94652611267965
+    },
+    {
+      "kernel": "simd",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 0.4413793103448276,
+      "gops": 2.1222797927461143
+    },
+    {
+      "kernel": "fused",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 11.305663463504397,
+      "gops": 26.875946444709403
+    },
+    {
+      "kernel": "fused",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 22.925373134328357,
+      "gops": 44.903048989379926
+    },
+    {
+      "kernel": "fused",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 63.12328767123287,
+      "gops": 51.47816979773515
+    },
+    {
+      "kernel": "fused",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 34.90909090909091,
+      "gops": 64.01085253440593
+    },
+    {
+      "kernel": "fused",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 67.76470588235294,
+      "gops": 70.17328455429642
+    },
+    {
+      "kernel": "fused",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 24.0,
+      "gops": 77.07661774434617
+    },
+    {
+      "kernel": "fused",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 0.4413793103448276,
+      "gops": 2.2021505376344086
+    },
+    {
+      "kernel": "int8_reference",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 45.22265385401759,
+      "gops": 0.9161057511849505
+    },
+    {
+      "kernel": "int8_reference",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 91.70149253731343,
+      "gops": 1.0089683854896134
+    },
+    {
+      "kernel": "int8_reference",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 252.4931506849315,
+      "gops": 1.038079859201408
+    },
+    {
+      "kernel": "int8_reference",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 139.63636363636363,
+      "gops": 1.0391783636645933
+    },
+    {
+      "kernel": "int8_reference",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 271.05882352941177,
+      "gops": 1.082295518143034
+    },
+    {
+      "kernel": "int8_reference",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 96.0,
+      "gops": 1.0851628689964767
+    },
+    {
+      "kernel": "int8_reference",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 1.7655172413793103,
+      "gops": 1.665040650406504
+    },
+    {
+      "kernel": "int8_packed",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 45.22265385401759,
+      "gops": 6.308851606830568
+    },
+    {
+      "kernel": "int8_packed",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 91.70149253731343,
+      "gops": 9.538019946878398
+    },
+    {
+      "kernel": "int8_packed",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 252.4931506849315,
+      "gops": 9.874578452555967
+    },
+    {
+      "kernel": "int8_packed",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 139.63636363636363,
+      "gops": 10.07413100705186
+    },
+    {
+      "kernel": "int8_packed",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 271.05882352941177,
+      "gops": 10.436072698319668
+    },
+    {
+      "kernel": "int8_packed",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 96.0,
+      "gops": 10.671105241257033
+    },
+    {
+      "kernel": "int8_packed",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 1.7655172413793103,
+      "gops": 2.265486725663717
+    },
+    {
+      "kernel": "int8_simd",
+      "layer": "0_conv2d",
+      "macs": 1769472,
+      "ops_per_byte": 45.22265385401759,
+      "gops": 25.454168824443293
+    },
+    {
+      "kernel": "int8_simd",
+      "layer": "1_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 91.70149253731343,
+      "gops": 54.408043723912094
+    },
+    {
+      "kernel": "int8_simd",
+      "layer": "2_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 252.4931506849315,
+      "gops": 56.95360577430831
+    },
+    {
+      "kernel": "int8_simd",
+      "layer": "3_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 139.63636363636363,
+      "gops": 71.88647079883302
+    },
+    {
+      "kernel": "int8_simd",
+      "layer": "4_conv2d",
+      "macs": 9437184,
+      "ops_per_byte": 271.05882352941177,
+      "gops": 74.21182632081815
+    },
+    {
+      "kernel": "int8_simd",
+      "layer": "5_conv2d",
+      "macs": 4718592,
+      "ops_per_byte": 96.0,
+      "gops": 84.88737373283081
+    },
+    {
+      "kernel": "int8_simd",
+      "layer": "7_linear",
+      "macs": 1024,
+      "ops_per_byte": 1.7655172413793103,
+      "gops": 9.990243902439024
+    }
+  ]
+}

@@ -2,10 +2,15 @@
 //
 //   runtime_bench --kernel ikj --threads 1 --seconds 1 --models artifacts/models --inputs inputs.npy
 //
+// Kernels: naive ijk ikj_scalar ikj blocked simd fused, int8_reference int8_packed
+// int8_simd, and for comparison ort_fp32 and ort_int8 (ONNX Runtime).
+//
 // Only inference is timed: the inputs are already encoded. One configuration
 // per process; python/src/waferlens/runtime_bench.py runs the whole ladder.
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -16,6 +21,9 @@
 #include "waferlens/cpu_model.hpp"
 #include "waferlens/int8_model.hpp"
 #include "waferlens/npy.hpp"
+#if defined(WAFERLENS_HAS_ORT)
+#include "waferlens/ort_model.hpp"
+#endif
 #include "waferlens/stats.hpp"
 
 namespace {
@@ -25,6 +33,42 @@ using Clock = std::chrono::steady_clock;
 double microseconds(Clock::duration d) {
   return std::chrono::duration<double, std::micro>(d).count();
 }
+
+#if defined(WAFERLENS_HAS_ORT)
+// Gives OrtModel the interface of our own models. It has no per-layer times.
+struct OrtAdapter {
+  waferlens::OrtModel model;
+  std::vector<int> layers() const { return {}; }
+  std::size_t input_size() const { return model.input_size(); }
+  std::size_t num_classes() const { return model.num_classes(); }
+  template <typename... Observer>
+  void run(const float* input, float* logits, const Observer&...) const {
+    model.run(input, 1, logits);
+  }
+};
+#endif
+
+// `perf stat --control fifo:CTL,ACK` counts only between these two calls, so
+// loading the model and warming up are left out.
+class PerfSwitch {
+ public:
+  explicit PerfSwitch(const std::string& paths) {
+    if (paths.empty()) return;
+    const std::size_t comma = paths.find(',');
+    ack_.open(paths.substr(comma + 1), std::ios::in | std::ios::out);
+    control_.open(paths.substr(0, comma), std::ios::in | std::ios::out);
+    if (!control_ || !ack_) throw std::runtime_error("cannot open the perf control files");
+  }
+  void send(const char* command) {
+    if (!control_.is_open()) return;
+    control_ << command << std::endl;
+    std::string answer;
+    std::getline(ack_, answer);
+  }
+
+ private:
+  std::fstream control_, ack_;
+};
 
 template <typename Model>
 int measure(const Model& model, const waferlens::Tensor<float>& inputs,
@@ -50,7 +94,10 @@ int measure(const Model& model, const waferlens::Tensor<float>& inputs,
   std::vector<double> latency;
   latency.reserve(1 << 20);
   run_for(budget / 5, nullptr);  // warm-up
+  PerfSwitch perf(args.at("--perf-control"));
+  perf.send("enable");
   run_for(budget, &latency);
+  perf.send("disable");
 
   // Time per layer, in a separate pass because the clock calls cost something.
   std::vector<std::vector<double>> layers(model.layers().size());
@@ -64,9 +111,10 @@ int measure(const Model& model, const waferlens::Tensor<float>& inputs,
               });
   }
 
-  std::cout << "{\"inferences\": " << latency.size() << ", \"latency_us\": {";
+  std::cout << "{\"inferences\": " << latency.size() << ", \"latency_us\": {\"min\": "
+            << *std::min_element(latency.begin(), latency.end());
   for (int p : {50, 95, 99}) {
-    std::cout << (p == 50 ? "" : ", ") << "\"p" << p << "\": " << waferlens::percentile(latency, p);
+    std::cout << ", \"p" << p << "\": " << waferlens::percentile(latency, p);
   }
   std::cout << "}, \"layer_us_p50\": [";
   for (std::size_t i = 0; i < layers.size(); ++i) {
@@ -89,6 +137,12 @@ int run(const std::map<std::string, std::string>& args) {
                        waferlens::load_wlint8(models + "wafernet_int8_minmax.wlint8"), options),
                    inputs, args);
   }
+#if defined(WAFERLENS_HAS_ORT)
+  if (kernel == "ort_fp32" || kernel == "ort_int8") {
+    const char* file = kernel == "ort_fp32" ? "wafernet.onnx" : "wafernet_int8_minmax.onnx";
+    return measure(OrtAdapter{waferlens::OrtModel(models + file, threads)}, inputs, args);
+  }
+#endif
   waferlens::RuntimeOptions options;
   options.kernel = waferlens::kernel_from_string(kernel);
   options.threads = threads;
@@ -105,6 +159,7 @@ int main(int argc, char** argv) {
 #endif
     std::map<std::string, std::string> args{{"--kernel", "naive"},
                                             {"--threads", "1"},
+                                            {"--perf-control", ""},
                                             {"--seconds", "1"},
                                             {"--models", "artifacts/models"},
                                             {"--inputs", "artifacts/golden/inputs.npy"}};

@@ -159,3 +159,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** `vpmaddubsw` adds two u8 x s8 products in int16, and 2 x 255 x 127 does not fit.
 **Decision.** Widen even and odd bytes to int16 and use `vpmaddwd`, which adds in int32. The packed layout, groups of 4 values, is the one that VNNI needs.
 **Consequence.** Two multiplications where the unsafe version needs one, but the weights keep all 8 bits. A test with the most extreme values guards it. INT8 slivers are at most 9 KiB deep, so no cache blocking is needed.
+
+## ADR-032: Wait for a quiet machine, and say so when it was not
+**Context.** Other programs run on this laptop. With 8 OpenMP threads and the default settings, the median latency of a run jumped by more than an order of magnitude between rounds, because idle threads spin and keep the working one from its core.
+**Decision.** The driver measures how much CPU time other processes use during each run. It repeats a run that was disturbed, and after a time limit keeps the least disturbed one and marks it. The report holds the number of marked runs per row. Our kernels run with `GOMP_SPINCOUNT=1000`; one extra row shows the default. Hardware counters are switched on only around the measured loop.
+**Consequence.** Rows with marked runs are upper limits of the latency. A program that uses our runtime with OpenMP should set the spin limit too.

@@ -65,6 +65,10 @@ target_link_libraries(waferlens_core
 
 add_executable(runtime_bench bench/runtime_bench.cpp)
 target_link_libraries(runtime_bench PRIVATE waferlens_core waferlens_warnings)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+  add_executable(roofline_probe bench/roofline_probe.cpp)
+  target_link_libraries(roofline_probe PRIVATE waferlens_core waferlens_warnings)
+endif()
 
 # ONNX Runtime is a downloaded binary, so the core library builds without it.
 set(ONNXRUNTIME_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/onnxruntime" CACHE PATH
@@ -84,6 +88,8 @@ if(ONNXRUNTIME_INCLUDE_DIR AND ONNXRUNTIME_LIBRARY)
     PRIVATE onnxruntime waferlens_warnings)
   add_executable(ort_bench bench/ort_bench.cpp)
   target_link_libraries(ort_bench PRIVATE waferlens_ort waferlens_warnings)
+  target_link_libraries(runtime_bench PRIVATE waferlens_ort)
+  target_compile_definitions(runtime_bench PRIVATE WAFERLENS_HAS_ORT)
 else()
   set(WAFERLENS_HAS_ORT FALSE)
   message(WARNING "ONNX Runtime not found: serving code and its tests are NOT built. "
