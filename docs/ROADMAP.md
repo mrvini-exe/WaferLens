@@ -17,7 +17,7 @@
 - [x] **C05** `feat(data)`: nearest-neighbour `(3, 64, 64)` encoder and rotational augmentation
 
 ## Phase 2: Model, trust, export
-- [ ] **C06** `feat(model)`: WaferNet-Mini and class-weighted focal loss
+- [x] **C06** `feat(model)`: WaferNet-Mini and class-weighted focal loss
 - [ ] **C07** `feat(train)`: modular training loop, metrics, checkpointing
 - [ ] **C08** `feat(ood)`: energy-based OOD detector, ECE, temperature scaling
 - [ ] **C09** `feat(xai)`: Grad-CAM and shuffled-die shortcut audit

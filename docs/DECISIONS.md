@@ -39,3 +39,13 @@ Format: context, decision, consequence. Newest last.
 **Context.** One-hot float32 tensors take 12x the memory of the uint8 map.
 **Decision.** Store `(N, 64, 64)` uint8, then slice, augment and one-hot encode each batch on the GPU.
 **Consequence.** No DataLoader workers. Augmentation acts on categories, so it cannot blend them.
+
+## ADR-008: Strided convolutions, bias-free convs, GAP head
+**Context.** Every op in the network must later be written by hand in C++ and accelerated.
+**Decision.** Only Conv 3x3, BatchNorm (folded away), ReLU, global average pool and Linear. No max pooling, no residual additions.
+**Consequence.** One optimized kernel, Conv2D, covers almost all of the 35 M MACs. Accuracy may be slightly below a residual network.
+
+## ADR-009: Focal loss with effective-number weights
+**Context.** "none" outnumbers Near-full by about 1000 to 1. Plain `1/n` weights would let a few wafers dominate the gradient.
+**Decision.** Focal loss with `gamma = 2` and effective-number weights with `beta = 0.999`, normalised by total weight. The best epoch is chosen by validation macro-F1.
+**Consequence.** Output probabilities are distorted, so calibration (C08) is required before any confidence is shown.
