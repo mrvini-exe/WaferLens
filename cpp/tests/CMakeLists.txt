@@ -11,9 +11,13 @@ include(GoogleTest)
 
 add_executable(waferlens_tests
   test_cpu_features.cpp
-  test_toolchain.cpp)
+  test_npy.cpp
+  test_tensor.cpp
+  test_toolchain.cpp
+  test_wlbin.cpp)
 target_link_libraries(waferlens_tests PRIVATE
   waferlens_core waferlens_warnings GTest::gtest_main)
 target_compile_definitions(waferlens_tests PRIVATE
-  WAFERLENS_EXPECT_ASAN=$<BOOL:${ENABLE_ASAN}>)
+  WAFERLENS_EXPECT_ASAN=$<BOOL:${ENABLE_ASAN}>
+  WAFERLENS_ARTIFACTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../artifacts")
 gtest_discover_tests(waferlens_tests)

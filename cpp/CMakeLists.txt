@@ -34,7 +34,10 @@ endif()
 
 # No -march=native here: AVX2 code will live in dedicated files with their own
 # flags behind a runtime check, so the binary still starts on older CPUs.
-add_library(waferlens_core STATIC src/cpu_features.cpp)
+add_library(waferlens_core STATIC
+  src/cpu_features.cpp
+  src/npy.cpp
+  src/wlbin.cpp)
 target_include_directories(waferlens_core PUBLIC include)
 target_link_libraries(waferlens_core
   PUBLIC OpenMP::OpenMP_CXX Threads::Threads

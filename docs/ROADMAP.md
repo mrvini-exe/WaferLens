@@ -33,7 +33,7 @@
 - [x] **C15** `feat(quant)`: per-layer sensitivity (SQNR) analysis
 
 ## Phase 4: C++ serving with ONNX Runtime
-- [ ] **C16** `feat(cpp)`: 64-byte aligned RAII tensor, `.npy` and `.wlbin` readers
+- [x] **C16** `feat(cpp)`: 64-byte aligned RAII tensor, `.npy` and `.wlbin` readers
 - [ ] **C17** `feat(cpp)`: ONNX Runtime session wrapper and golden parity test
 - [ ] **C18** `feat(cpp)`: bounded mutex/condition_variable ring buffer
 - [ ] **C19** `feat(cpp)`: multithreaded inference pipeline
