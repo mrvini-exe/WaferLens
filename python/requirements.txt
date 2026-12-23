@@ -1,0 +1,17 @@
+# Runtime + test dependencies for python/src/waferlens.
+#
+# Ranges, not exact pins: the same code runs locally (Python 3.14, CPU) and on
+# Colab, whose preinstalled CUDA build of torch must not be replaced.
+#
+# Local CPU-only install (avoids the multi-GB CUDA wheels):
+#   pip install --extra-index-url https://download.pytorch.org/whl/cpu -r python/requirements.txt
+numpy>=1.26
+pandas>=2.2
+torch>=2.4
+matplotlib>=3.8
+onnx>=1.16
+onnxruntime>=1.18
+pytest>=8.0
+
+# AMD Quark (Phase 3, PTQ) is deliberately not listed here: it pulls a large
+# dependency tree that nothing before C11 imports.

@@ -1,0 +1,138 @@
+# WaferLens-CPP Architecture
+
+> **Provenance.** Reconstructed on 2026-12-23 from `CLAUDE.md` and the Phase 0-2
+> brief, because this file did not exist in the repository. If an original
+> version turns up, it takes precedence.
+
+## 1. System overview
+
+```
+ LSWMD.pkl ──► load ──► dedup ──► lot-grouped split ──► encode (3,64,64)
+ (Colab)                              │
+                  ┌───────────┬───────┴────┬───────────────┐
+                train        val         calib       test + ood_test (Donut)
+                  │           │            │               │
+                  ▼           ▼            ▼               ▼
+              focal loss   model      temperature,     accuracy, ECE, AUROC,
+              training     selection  OOD threshold,   Grad-CAM, shortcut audit
+                  │                   INT8 calibration
+                  ▼
+         WaferNet-Mini ──► Conv+BN fold ──► layer IR ──┬──► wafernet.onnx ──► Quark INT8, ORT C++
+                                                       ├──► wafernet.wlbin ─► custom C++17 runtime
+                                                       └──► golden tensors ─► parity gate
+```
+
+Training runs on Colab (T4). Everything else runs on a CPU-only laptop.
+
+## 2. What makes this project distinctive
+
+1. **Leakage-proof evaluation.** Splits are disjoint by lot and by wafer content.
+2. **Open-set recognition.** `Donut` is never trained on, so it is a real unknown.
+3. **Shortcut audit.** Dies are shuffled inside the wafer to test whether the model reads spatial patterns or only counts failures.
+4. **One layer IR, two exporters.** ONNX and `.wlbin` come from the same folded layer list, so they cannot drift apart.
+5. **A hand-written runtime with a numerical gate.** No optimization lands until parity holds.
+
+## 3. Data contract
+
+| Item | Contract |
+|---|---|
+| Raw die values | `0` = no die, `1` = pass, `2` = fail. Anything else is an error. |
+| Known classes (index order) | `none, Center, Edge-Loc, Edge-Ring, Loc, Near-full, Random, Scratch` |
+| Open-set class | `Donut`, only ever in `ood_test` |
+| Dedup key | BLAKE2b over shape and bytes of the native map |
+| Duplicates with conflicting labels | Whole group dropped |
+| Split key | `lotName`; each lot lives in one of `train / val / calib / test` |
+| Lots containing a Donut wafer | Forced to the test side as a whole |
+| Resize | Nearest neighbour, integer arithmetic (below) |
+| Tensor | `float32`, `(3, 64, 64)`, channel `c` is `map == c`, channels sum to 1 |
+
+**Nearest-neighbour index.** For output index `i` in `[0, 64)` and source length `n`:
+
+```
+src(i) = floor((2i + 1) * n / 128)
+```
+
+This is the half-pixel-centre rule in exact integer arithmetic, so the C++ port
+cannot differ through float rounding.
+
+## 4. WaferNet-Mini
+
+| # | Layer | Output | Weights | MACs |
+|---|---|---|---|---|
+| 1 | Conv 3x3, 3→16, s1 + BN + ReLU | 16x64x64 | 432 | 1.77 M |
+| 2 | Conv 3x3, 16→32, s2 + BN + ReLU | 32x32x32 | 4,608 | 4.72 M |
+| 3 | Conv 3x3, 32→32, s1 + BN + ReLU | 32x32x32 | 9,216 | 9.44 M |
+| 4 | Conv 3x3, 32→64, s2 + BN + ReLU | 64x16x16 | 18,432 | 4.72 M |
+| 5 | Conv 3x3, 64→64, s1 + BN + ReLU | 64x16x16 | 36,864 | 9.44 M |
+| 6 | Conv 3x3, 64→128, s2 + BN + ReLU | 128x8x8 | 73,728 | 4.72 M |
+| 7 | Global average pool | 128 | 0 | 0 |
+| 8 | Linear 128→8 | 8 | 1,024 | ~0 |
+
+The op set is only Conv, ReLU, GAP and Linear. That is all the C++ runtime has to implement.
+
+## 5. Math contracts
+
+**Focal loss** with class weights `a_y` and focusing parameter `g`:
+
+```
+L = - sum_i a_{y_i} (1 - p_i)^g log p_i / sum_i a_{y_i},   p_i = softmax(z_i)[y_i]
+```
+
+At `g = 0` this equals PyTorch's weighted cross-entropy with mean reduction.
+
+**Class weights** use the effective number of samples: `a_c ∝ (1 - b) / (1 - b^{n_c})`, normalised to mean 1.
+
+**Energy score:** `E(x) = -T log sum_k exp(z_k / T)`. Higher means more likely unknown. The OOD score uses `T = 1`. The threshold is the 95th percentile of energy on `calib`.
+
+**Temperature scaling:** `softmax(z / T*)`, with `T*` minimising NLL on `calib`. Used only for confidence, never for the energy score.
+
+**ECE** with 15 equal-width bins: `sum_b (n_b / N) |acc(b) - conf(b)|`.
+
+**Conv+BN folding**, with `s = gamma / sqrt(var + eps)`:
+
+```
+W' = W * s        (per output channel)
+b' = beta + (b - mu) * s
+```
+
+**Parity gates**
+
+| Comparison | Bound |
+|---|---|
+| Folded vs unfolded (float64, algebra) | `< 1e-6` |
+| ONNX Runtime vs PyTorch folded (float32) | `< 1e-5` |
+| Custom C++ runtime vs golden (float32) | `< 1e-5` |
+
+## 6. `.wlbin` format, version 1
+
+Little-endian. Payload offsets are multiples of 64 so the file can be mapped and
+read directly with aligned SIMD loads.
+
+```
+offset 0    header, 64 bytes
+            char[8] magic "WLBIN\0\0\0"
+            u32 version, u32 layer_count
+            u32 in_channels, u32 in_height, u32 in_width, u32 num_classes
+            f32 temperature, f32 energy_threshold
+            u64 payload_offset, u64 payload_bytes
+            u32 payload_crc32, u32 reserved
+offset 64   layer_count records, 64 bytes each
+            u32 op (1 = Conv2D, 2 = GlobalAvgPool, 3 = Linear)
+            u32 in_channels, u32 out_channels, u32 kernel, u32 stride, u32 padding
+            u32 relu_after, u32 reserved
+            u64 weight_offset, u64 weight_count      (offsets relative to payload)
+            u64 bias_offset,   u64 bias_count
+payload     float32 tensors, each start padded to 64 bytes
+            Conv weights are OIHW, Linear weights are (out, in)
+```
+
+## 7. Artifacts
+
+| Path | Content |
+|---|---|
+| `artifacts/models/` | `wafernet.onnx`, `wafernet.wlbin`, `metadata.json`, `wafernet.pth` (not committed) |
+| `artifacts/golden/` | 32 inputs and logits, layer activations for 4 samples, `manifest.json` |
+| `artifacts/calibration/` | `calib_maps.npz` for INT8 calibration (not committed) |
+| `artifacts/reports/` | JSON metrics and figures; every report names its `data_source` |
+
+A report with `data_source: synthetic` is a smoke test and must never be quoted as a result.

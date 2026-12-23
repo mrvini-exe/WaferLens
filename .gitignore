@@ -1,0 +1,35 @@
+# --- Datasets (never commit; see CLAUDE.md invariant 5) ---
+LSWMD.pkl
+*.pkl
+*.pickle
+/data/
+artifacts/calibration/*
+!artifacts/calibration/.gitkeep
+
+# --- Checkpoints and bundles ---
+*.pth
+*.pt
+*.ckpt
+artifacts*.zip
+waferlens_src.zip
+
+# --- C++ build trees ---
+build/
+build-*/
+compile_commands.json
+perf.data*
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# --- Editors, OS, local tool state ---
+.vscode/
+.idea/
+.DS_Store
+.claude/settings.local.json
+.superpowers/
