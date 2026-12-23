@@ -1,0 +1,227 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T18:07:54+00:00",
+  "versions": {
+    "python": "3.14.4",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "layer_samples": 4,
+  "logit_samples": 32,
+  "variants": {
+    "minmax": {
+      "logits_db": 39.260115051323275,
+      "most_sensitive_first": [
+        "7_linear",
+        "0_conv2d",
+        "6_global_avg_pool",
+        "1_conv2d",
+        "4_conv2d",
+        "3_conv2d",
+        "5_conv2d",
+        "2_conv2d"
+      ],
+      "layers": [
+        {
+          "layer": "0_conv2d",
+          "cumulative_db": 39.94658241247217,
+          "weight_only_db": 41.58367917278032,
+          "isolated_db": 39.94658241247217,
+          "logits_db_if_only_this_layer": 44.79364118137351
+        },
+        {
+          "layer": "1_conv2d",
+          "cumulative_db": 39.21688122072389,
+          "weight_only_db": 48.33620352857915,
+          "isolated_db": 43.09603059306114,
+          "logits_db_if_only_this_layer": 49.41820402648344
+        },
+        {
+          "layer": "2_conv2d",
+          "cumulative_db": 38.128561938502905,
+          "weight_only_db": 47.57897352603492,
+          "isolated_db": 41.09900559195537,
+          "logits_db_if_only_this_layer": 56.645489584835275
+        },
+        {
+          "layer": "3_conv2d",
+          "cumulative_db": 36.68979585958667,
+          "weight_only_db": 48.84246660168146,
+          "isolated_db": 38.96106597051979,
+          "logits_db_if_only_this_layer": 54.190120656086094
+        },
+        {
+          "layer": "4_conv2d",
+          "cumulative_db": 35.871605257454256,
+          "weight_only_db": 46.134542585101045,
+          "isolated_db": 38.51322532331544,
+          "logits_db_if_only_this_layer": 53.03969423485591
+        },
+        {
+          "layer": "5_conv2d",
+          "cumulative_db": 31.912385114940488,
+          "weight_only_db": 47.82466490426363,
+          "isolated_db": 32.83945431290715,
+          "logits_db_if_only_this_layer": 54.21939226992148
+        },
+        {
+          "layer": "6_global_avg_pool",
+          "cumulative_db": 37.36759945549091,
+          "weight_only_db": null,
+          "isolated_db": 39.87469800835419,
+          "logits_db_if_only_this_layer": 48.43498625818307
+        },
+        {
+          "layer": "7_linear",
+          "cumulative_db": 42.71605499542758,
+          "weight_only_db": 54.08971037246922,
+          "isolated_db": 44.7543780201099,
+          "logits_db_if_only_this_layer": 43.7478628133315
+        }
+      ]
+    },
+    "percentile": {
+      "logits_db": 38.82106706380717,
+      "most_sensitive_first": [
+        "7_linear",
+        "3_conv2d",
+        "6_global_avg_pool",
+        "0_conv2d",
+        "4_conv2d",
+        "1_conv2d",
+        "2_conv2d",
+        "5_conv2d"
+      ],
+      "layers": [
+        {
+          "layer": "0_conv2d",
+          "cumulative_db": 41.06197798404616,
+          "weight_only_db": 41.58368843551982,
+          "isolated_db": 41.03551773547948,
+          "logits_db_if_only_this_layer": 48.4709449610032
+        },
+        {
+          "layer": "1_conv2d",
+          "cumulative_db": 40.74615216432452,
+          "weight_only_db": 48.336322999482505,
+          "isolated_db": 43.91279491654934,
+          "logits_db_if_only_this_layer": 50.99620278677686
+        },
+        {
+          "layer": "2_conv2d",
+          "cumulative_db": 38.65022198575341,
+          "weight_only_db": 47.57512580382275,
+          "isolated_db": 40.26558352120215,
+          "logits_db_if_only_this_layer": 55.209543324801885
+        },
+        {
+          "layer": "3_conv2d",
+          "cumulative_db": 38.055794879989776,
+          "weight_only_db": 48.844748034450674,
+          "isolated_db": 40.40008283012721,
+          "logits_db_if_only_this_layer": 46.62699355064185
+        },
+        {
+          "layer": "4_conv2d",
+          "cumulative_db": 35.81041199600235,
+          "weight_only_db": 46.12834686188128,
+          "isolated_db": 37.50515282879347,
+          "logits_db_if_only_this_layer": 49.946033252836386
+        },
+        {
+          "layer": "5_conv2d",
+          "cumulative_db": 34.14976727397728,
+          "weight_only_db": 47.82904556898007,
+          "isolated_db": 36.39449191579622,
+          "logits_db_if_only_this_layer": 56.70666368640785
+        },
+        {
+          "layer": "6_global_avg_pool",
+          "cumulative_db": 37.62556402447534,
+          "weight_only_db": null,
+          "isolated_db": 39.87620469844262,
+          "logits_db_if_only_this_layer": 48.41556589981019
+        },
+        {
+          "layer": "7_linear",
+          "cumulative_db": 39.69449547812394,
+          "weight_only_db": 54.090362879142226,
+          "isolated_db": 44.74969025566854,
+          "logits_db_if_only_this_layer": 43.75353992394914
+        }
+      ]
+    },
+    "entropy": {
+      "logits_db": 11.123435502727233,
+      "most_sensitive_first": [
+        "5_conv2d",
+        "7_linear",
+        "4_conv2d",
+        "3_conv2d",
+        "6_global_avg_pool",
+        "2_conv2d",
+        "0_conv2d",
+        "1_conv2d"
+      ],
+      "layers": [
+        {
+          "layer": "0_conv2d",
+          "cumulative_db": 38.671697417928335,
+          "weight_only_db": 41.58367917278032,
+          "isolated_db": 38.671697417928335,
+          "logits_db_if_only_this_layer": 47.34312081641848
+        },
+        {
+          "layer": "1_conv2d",
+          "cumulative_db": 39.53858029899236,
+          "weight_only_db": 48.33869277124661,
+          "isolated_db": 43.66228326652908,
+          "logits_db_if_only_this_layer": 50.82979724494008
+        },
+        {
+          "layer": "2_conv2d",
+          "cumulative_db": 35.23972568982018,
+          "weight_only_db": 47.575077599485745,
+          "isolated_db": 36.20511407279565,
+          "logits_db_if_only_this_layer": 43.51941384181525
+        },
+        {
+          "layer": "3_conv2d",
+          "cumulative_db": 18.245914775836386,
+          "weight_only_db": 48.8452217491337,
+          "isolated_db": 18.274392051441236,
+          "logits_db_if_only_this_layer": 21.804185405286937
+        },
+        {
+          "layer": "4_conv2d",
+          "cumulative_db": 14.395647118652077,
+          "weight_only_db": 46.13061773392727,
+          "isolated_db": 15.472033785938171,
+          "logits_db_if_only_this_layer": 19.272163758876975
+        },
+        {
+          "layer": "5_conv2d",
+          "cumulative_db": 10.60466078750024,
+          "weight_only_db": 47.827187414981196,
+          "isolated_db": 11.692895557228852,
+          "logits_db_if_only_this_layer": 13.367894544382619
+        },
+        {
+          "layer": "6_global_avg_pool",
+          "cumulative_db": 13.958079984652002,
+          "weight_only_db": null,
+          "isolated_db": 42.86685188534349,
+          "logits_db_if_only_this_layer": 29.763331099928166
+        },
+        {
+          "layer": "7_linear",
+          "cumulative_db": 13.054888590917603,
+          "weight_only_db": 54.08252225324776,
+          "isolated_db": 17.741378115841403,
+          "logits_db_if_only_this_layer": 15.519308325097494
+        }
+      ]
+    }
+  }
+}

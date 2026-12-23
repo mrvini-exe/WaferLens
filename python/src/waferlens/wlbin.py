@@ -86,7 +86,7 @@ def read_wlbin(path: str | Path) -> tuple[dict, list[LayerSpec]]:
         raise ValueError(f"{path}: payload CRC mismatch, the file is corrupt")
 
     def tensor(offset: int, size: int, shape: tuple[int, ...]) -> np.ndarray | None:
-        return np.frombuffer(payload, "<f4", size, offset).reshape(shape) if size else None
+        return np.frombuffer(payload, "<f4", size, offset).reshape(shape).copy() if size else None
 
     layers = []
     for i in range(count):
