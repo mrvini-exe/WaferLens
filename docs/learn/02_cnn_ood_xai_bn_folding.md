@@ -198,7 +198,7 @@ Edge-Ring  Near-full  DONUT  Center  Random  Scratch  none   Loc    Edge-Loc
  -14.3       -9.6     -5.5    -4.4    -4.1    -3.5   -3.4   -2.7     -2.5
 ```
 
-- 444 of 555 Donut wafers are called Loc, with a median top logit of 5.3. Real Loc wafers reach only 2.4. A donut is a large, clean blob of failures, so it excites the "local cluster" features more than most real Loc wafers do.
+- 444 of 555 Donut wafers are called Loc (`ood_report.json`). The median top logit is 5.3 for Donut and only 2.4 for real Loc wafers (`quant_ood_report.json`). A likely reason is that a donut is a large, clean blob of failures and excites the "local cluster" features strongly. We did not test that.
 - 86% of the known test wafers are "none", and their logits are small. That pulls the energy AUROC below 0.5.
 - Max-softmax compares logits with each other, so it is not affected by the difference in scale between classes. It still separates poorly.
 

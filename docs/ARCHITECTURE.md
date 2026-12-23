@@ -159,3 +159,22 @@ Later stages refuse a checkpoint trained on another split, and `export` refuses 
 | `artifacts/reports/` | JSON metrics and figures; every report names its `data_source` |
 
 A report with `data_source: synthetic` is a smoke test and must never be quoted as a result.
+
+## 8. Serving pipeline (C++)
+
+```
+ calling thread                                  worker threads
+ source() ──► Job{id, wafer, time} ──► RingBuffer(32) ──► encode ► ORT ► decide ──► sink()
+                 blocks when full ◄── backpressure             one shared session   one at a time
+```
+
+| Contract | Rule |
+|---|---|
+| Input | Native wafer map, values 0/1/2; resized and encoded in C++ exactly as in Python |
+| Order | Results arrive in completion order and carry the stream position as `id` |
+| Shutdown | At the end of the stream the queue drains; every wafer gets one result |
+| Errors | The first error from source, worker or sink stops the pipeline and is rethrown |
+| Decision | Class, temperature-scaled confidence, energy, 1 - max-softmax, one unknown flag for each score |
+| Thresholds | Read from the ONNX metadata, so each model uses its own |
+
+`python -m waferlens.ort_bench --int8 minmax` measures it and writes `artifacts/reports/ort_bench.json`.

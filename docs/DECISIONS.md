@@ -87,7 +87,7 @@ Format: context, decision, consequence. Newest last.
 
 ## ADR-017: Rebuild the test split locally and prove that it is the same one
 **Context.** The Colab bundle has no test wafers, but INT8 accuracy and OOD drift must be measured on the laptop. Unpickling `LSWMD.pkl` normally needs more memory than the laptop has.
-**Decision.** `prepare --low-memory` leaves wafer maps on disk until their label is known, which keeps the peak at 1.6 GB. `quant.infer` compares the split's fingerprint with the one in the Colab checkpoint and refuses a mismatch.
+**Decision.** `prepare --low-memory` leaves wafer maps on disk until their label is known. `quant.infer` compares the split's fingerprint with the one in the Colab checkpoint and refuses a mismatch.
 **Consequence.** FP32 and INT8 use exactly the wafers from the Colab reports. The dataset (2 GB) must be on the laptop to rerun Phase 3, but not to use its results.
 
 ## ADR-018: uint8 activations, per-channel int8 weights, standard operators
@@ -106,6 +106,26 @@ Format: context, decision, consequence. Newest last.
 **Consequence.** We quote 0.8876 for INT8, not the best number in the table. The order differs between splits, so the gap is within noise.
 
 ## ADR-021: Report energy and max-softmax, trust neither yet
-**Context.** On real data the energy score is worse than chance for Donut (AUROC 0.218), and max-softmax is weak (0.602). Entropy calibration raises the latter to 0.727 through clipping.
+**Context.** On real data the energy score is worse than chance for Donut (AUROC 0.218), and max-softmax is weak (0.602). Entropy calibration raises the latter to 0.727. Clipping causes it, but mostly by separating defects from `none`: against known defects only, the score moves from 0.635 to 0.664.
 **Decision.** Track both scores everywhere and return both flags from the C++ pipeline. Do not flip the energy sign, and do not adopt Entropy's clipping, because both ideas came from looking at Donut.
-**Consequence.** Open-set detection is an honest weak point. The next step is activation clipping (ReAct), validated on a different held-out class.
+**Consequence.** Open-set detection is an honest weak point. Clipping only conv 5, the closest we have to ReAct, reaches 0.614, so it is no obvious cure. Any fix must be chosen and validated on a different held-out class.
+
+## ADR-022: ONNX Runtime is a pinned download, and optional
+**Context.** The C++ library is not installed system-wide, and an 11 MB binary does not belong in Git.
+**Decision.** `scripts/fetch_onnxruntime.sh` downloads version 1.31.1 into `third_party/` and checks its SHA-256. Without it, CMake prints a warning and builds only the parts that do not need it.
+**Consequence.** The custom runtime of Phase 5 stays free of ONNX Runtime. A fresh clone must run the script to get the serving code and its tests.
+
+## ADR-023: One shared session, one ORT thread per worker by default
+**Context.** Threads can go to more workers or into each inference.
+**Decision.** Workers share one `Ort::Session`, and `intra_op_threads` defaults to 1. The benchmark measures both ways.
+**Consequence.** One copy of the weights and no oversubscription. A caller who cares about the latency of a single wafer should use one worker with several threads.
+
+## ADR-024: A mutex-based queue, checked with ThreadSanitizer
+**Context.** The queue connects one producer to several workers.
+**Decision.** One mutex and two condition variables. A separate `ENABLE_TSAN` build runs the queue and pipeline tests.
+**Consequence.** Simple to reason about. If inference ever becomes as cheap as the lock, this must be revisited.
+
+## ADR-025: Benchmark protocol
+**Context.** The laptop also runs a browser and an IDE, and its clock speed changes with load.
+**Decision.** One process per configuration, 200 warm-up wafers, 2 discarded rounds, 9 measured rounds in shuffled order. Reports hold median, minimum and maximum.
+**Consequence.** The absolute numbers belong to this machine and its load. The INT8 speedup is clear with one ORT thread per worker. With 2 or 4 ORT threads the FP32 and INT8 ranges overlap, so those ratios are only indicative. Queue wait is reported apart from service time, because it depends on the queue length we chose.

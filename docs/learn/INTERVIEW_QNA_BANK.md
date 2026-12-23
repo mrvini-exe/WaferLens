@@ -82,12 +82,42 @@ figures stay out until `artifacts/reports/` holds results from real data.
 | MinMax, Percentile, Entropy? | Largest value; largest value without rare outliers; smallest KL divergence between histograms. |
 | Which one did you choose, and how? | MinMax, by macro-F1 on the calibration split. Percentile was higher on test, which is not a valid reason. |
 | INT8 result? | 97.91% accuracy against 97.89%, 44 of 25,233 predictions changed, 3.56x smaller. |
-| Why did Entropy do worse? | It clipped conv 5 at 6.5 although values reach 60.7. Logit SQNR fell to 11 dB. |
+| Why did Entropy do worse? | It clipped convs 3 to 5 and the linear layer, conv 5 for example at 6.5 although values reach 60.7. Logit SQNR fell to 11 dB. |
 | What is SQNR? | Signal power over quantization noise power, in dB. About 6 dB per bit. |
-| Cumulative or isolated SQNR? | Isolated. Cumulative noise blames a layer for what earlier layers did. |
+| Cumulative or isolated SQNR? | Neither alone. Rank layers by the SQNR of the *logits* when only that layer is INT8. Conv 5 is the noisiest layer, yet nearly harmless, because pooling averages its error. |
 | Most sensitive layer? | The linear layer. It has almost no MACs, so it is cheap to keep in FP32 if needed. |
-| What did INT8 do to OOD detection? | Little with MinMax. Entropy raised max-softmax AUROC to 0.727, and clipping alone reproduces 0.719. |
+| What did INT8 do to OOD detection? | Little with MinMax. Entropy raised max-softmax AUROC to 0.727, and clipping alone reproduces 0.719. Against known defects only, it gains just 0.03. |
+| Is that the ReAct effect? | No. Clipping only conv 5 gives 0.614. Clipping all layers makes every defect less confident, not only the unknown one. |
+| Why bootstrap by lot? | Wafers of one lot are alike. Drawing single wafers would give an interval that is too narrow. |
 | Must thresholds be fitted again after quantization? | Yes. It is free, needs only calibration data, and matters more when a method clips. |
 | QDQ or QOperator? | QDQ: a float graph with markers. Each backend chooses its integer kernels. |
 | What does VNNI change? | u8 x s8 products add straight into int32. `vpmaddubsw` goes through int16 and can saturate. |
 | How do you know your mutation tests work? | Run a control with no mutation. Ours once failed for an unrelated reason and reported everything as caught. |
+
+## Phase 4: C++17, ONNX Runtime, concurrency ([guide](04_cpp17_ort_and_concurrency.md))
+
+| Question | Answer |
+|---|---|
+| What is RAII? | Cleanup is tied to object lifetime, so it happens on every exit path, exceptions included. |
+| Why is your tensor move-only? | A copy of an activation map would be a hidden cost. `clone()` makes it explicit. |
+| Why not a defaulted move? | It would copy the size and leave a null pointer with a non-zero size. |
+| Why 64-byte alignment? | One cache line and one AVX-512 register, so no load is split across two lines. |
+| Why does `wait` need a predicate? | Spurious wake-ups, and another thread may take the item first. |
+| `notify_one` or `notify_all` on close? | `notify_all`, or some threads sleep forever. |
+| Why bound the queue? | Constant memory. Backpressure makes overload visible to the producer. |
+| How do you tell full from empty? | Store head and count, not head and tail. |
+| How does shutdown work? | `close()` rejects new items, consumers drain, `pop()` returns `nullopt` when closed and empty. |
+| What if a worker throws? | Store the exception, close the queue, join, rethrow on the calling thread. |
+| What if the output callback throws? | Record the failure before releasing its lock, and check for failure after taking it. Otherwise a waiting worker calls it again. |
+| Why a mutex, not lock-free? | The lock costs far less than an inference. Lock-free code is much harder to prove correct. |
+| Is `Session::Run` thread-safe? | Yes, so all workers share one session and one copy of the weights. |
+| FP32 parity in C++? | Largest difference 3.8e-6 on 32 golden wafers. The gate is 1e-5. |
+| INT8 speedup? | 1.9x on one thread, 1.5x with four workers, on an i5-1135G7. |
+| Why not 4x from four workers? | Usually shared L3, memory bandwidth and power budget; we have not separated them yet. We measured 2.8x for FP32. |
+| More workers or more threads per inference? | Workers for throughput, threads for the latency of one wafer. |
+| Little's law? | `L = λW`. A full queue of 32 at 0.72 ms per wafer means about 23 ms of waiting. |
+| Why p99? | A 25-wafer lot has a 22% chance of meeting the slowest 1%. |
+| Can you average p99 values? | No. Percentiles must come from the combined samples. |
+| How do you measure peak memory? | `VmHWM`, one process per configuration. `ru_maxrss` can include the parent's peak. |
+| How do you find data races? | ThreadSanitizer, in its own build, since it cannot be combined with ASan. |
+| What is false sharing? | Independent variables on one cache line, written by different cores. |

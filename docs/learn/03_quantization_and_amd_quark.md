@@ -146,12 +146,15 @@ match. The FP32 row below reproduces Colab's accuracy exactly.
 - **We use MinMax**, because it has the best macro-F1 on `calib`. Percentile scores higher on test, but choosing it for that reason would be selection on the test set. The two methods swap places between the splits, so the difference is noise.
 - **INT8 does not beat FP32.** Percentile corrected 27 wafers and broke 15.
 - **Entropy is worse for a reason:** Scratch F1 falls from 0.767 to 0.682, and Edge-Loc from 0.851 to 0.808.
+- **Re-fitting the temperature did not lower ECE here.** With the FP32 temperature, MinMax would have 0.0039 instead of 0.0043, and Percentile 0.0035 instead of 0.0036. Only Entropy gains (0.0043 to 0.0039). The differences are tiny. We re-fit anyway, because the right value is not known before measuring on test, and test must not decide it.
 - **3.56x smaller, not 4x.** Biases are int32, and the scales, the graph and the metadata do not shrink.
 
 ### 2.2 Which layers are sensitive?
 
 SQNR in dB, higher is better. *Cumulative* is measured inside the real INT8 model.
-*Alone* is the SQNR of the final logits when only that layer is INT8.
+*Alone* is the SQNR of the final logits when only that layer is INT8. The cumulative
+values come from 4 golden wafers (none, Center, Edge-Loc, Edge-Ring), because only
+those have stored activations. The *alone* values use all 32 golden wafers.
 
 | Layer | MinMax cumulative | MinMax alone | Entropy cumulative | Entropy alone |
 |---|---|---|---|---|
@@ -166,13 +169,26 @@ SQNR in dB, higher is better. *Cumulative* is measured inside the real INT8 mode
 
 **The cumulative column is misleading for MinMax.** It makes conv 5 look worst. But
 quantizing conv 5 alone leaves the logits at 54 dB, one of the *least* harmful
-layers. It inherited noise from the layers before it, and the pooling layer then
-averages 64 positions, which removes much of it. The layers that really matter are
-the linear layer and conv 0.
+layers.
 
-**For Entropy the problem is clipping in convs 3 to 5.** Their weights alone reach
-46 to 49 dB, so the weights are fine. The output of conv 5 is cut at 6.5, although
-values up to 60.7 occur.
+The noise is mostly its own. Fed with exact FP32 input, conv 5 still reaches only
+32.8 dB, against 31.9 dB inside the full INT8 model:
+
+```
+share of its own noise = 10^(-32.8/10) / 10^(-31.9/10) = 0.81
+```
+
+So about 80% comes from rounding its own output, whose range is wide (up to 60.7,
+one step is 0.24), and about 20% from the layers before it. It is harmless because
+the pooling layer then averages 64 positions, which cancels much of a rounding error
+that changes sign from position to position. The layers that really matter are the
+linear layer and conv 0.
+
+**For Entropy the problem is clipping in convs 3 to 5 and in the linear layer.**
+Each of them alone pulls the logits down to 13 to 22 dB. Their weights alone reach
+46 dB or more, so the weights are fine. The output of conv 5 is cut at 6.5, although
+values up to 60.7 occur. Averaging does not help against clipping, because the error
+always has the same sign.
 
 ### 2.3 Open-set drift
 
@@ -180,29 +196,55 @@ values up to 60.7 occur.
 |---|---|---|---|---|
 | FP32 | 0.218 | 0.602 | | 27.6% |
 | MinMax | 0.220 | 0.614 | +0.010 to +0.015 | 27.9% |
-| Percentile | 0.221 | 0.613 | +0.008 to +0.013 | 27.4% |
-| Entropy | 0.293 | **0.727** | +0.100 to +0.154 | 37.5% |
+| Percentile | 0.221 | 0.613 | +0.008 to +0.014 | 27.4% |
+| Entropy | 0.293 | **0.727** | +0.092 to +0.150 | 37.5% |
+
+The interval is a paired bootstrap that draws whole lots. Wafers of one lot are
+alike, so drawing single wafers would count them as independent and give an interval
+that is too narrow.
 
 **Why does the least accurate model detect Donut best?** INT8 rounds *and* clips, so
 we separated the two by running FP32 with only Entropy's clipping:
 
 ```
-                          energy AUROC     MSP AUROC     accuracy
-FP32                         0.218           0.602        97.89%
-FP32 + clipping only         0.288           0.719        97.71%
-real INT8, Entropy           0.293           0.727        97.67%
+                               energy AUROC   MSP AUROC   accuracy
+FP32                              0.218         0.602      97.89%
+FP32 + clipping, conv 5 only      0.233         0.614      97.75%
+FP32 + clipping, all layers       0.288         0.719      97.71%
+real INT8, Entropy                0.293         0.727      97.67%
 ```
 
-Clipping explains almost all of it. Donut causes unusually large activations in the
-last layers, and a cap removes that false confidence. The same idea is published as
-ReAct (Sun et al., 2021), which clips the penultimate activations on purpose.
+Clipping explains almost all of it, but only when *all* layers clip.
+
+**It is not the ReAct effect.** ReAct (Sun et al., 2021) clips the features just
+before the linear layer. Our closest experiment clips only conv 5, just before the
+pooling, and gives 0.614. That is a tenth of the gain.
+
+**Nor does the model learn to recognise Donut.** Compare Donut with each group:
+
+| MSP AUROC, Donut against | FP32 | MinMax | Entropy |
+|---|---|---|---|
+| all known wafers | 0.602 | 0.614 | 0.727 |
+| `none` only | 0.597 | 0.610 | 0.737 |
+| known defects only | 0.635 | 0.641 | 0.664 |
+
+Most of the gain is against `none`, which is 86% of the test set. The median top
+logit shows the same thing:
+
+| Median top logit | none | Loc | Scratch | Near-full | Donut |
+|---|---|---|---|---|---|
+| FP32 | 3.3 | 2.4 | 3.3 | 9.6 | 5.3 |
+| Entropy | 3.3 | 2.2 | 2.3 | 6.1 | 4.2 |
+
+Clipping lowers the confidence of defects in general, Donut included, and leaves
+`none` alone. A detector that finds "some defect" is not a detector of the unknown.
 
 **What we may not conclude:** that Entropy should be deployed for this. We found the
 effect by looking at Donut, so Donut cannot also confirm it. Testing it properly
 needs another held-out class. Even 0.727 is a weak detector.
 
-**Thresholds.** With MinMax the FP32 threshold still works: 95.0% of known wafers
-kept, before and after re-fitting. With Entropy the stale energy threshold keeps
+**Thresholds.** With MinMax the FP32 thresholds still work: the share of known wafers
+kept changes by at most 0.1 points when they are re-fitted. With Entropy the stale energy threshold keeps
 94.0% instead of 94.9%, so the re-fit matters more the more a method clips. We
 always re-fit, because it is free and needs only `calib`.
 
@@ -214,17 +256,18 @@ always re-fit, because it is free and needs only `calib`.
 
 1. **A stale temperature.** Our first exporter copied the FP32 metadata, so INT8 files claimed the FP32 temperature and thresholds. Every file now stores its own (ADR-019).
 2. **The last calibration batch.** 460 wafers do not divide by 32. ONNX Runtime's histogram calibrators stack all batches and fail on a smaller last one. We use batch size 1.
-3. **A test harness that always said "caught".** Our deliberate-breakage script failed on an import error, which looked like success for every breakage. A control run with nothing broken exposed it. It then found a real gap: no test noticed a threshold that was never re-fitted.
-4. **Quark and onnx versions.** Quark 0.14 needs onnx 1.21 or 1.22. It has its own environment.
+3. **The right number with the wrong story.** An earlier version of this guide said that conv 5 inherits its noise, and that Entropy's gain is ReAct. An independent review compared both claims with the reports. The isolated SQNR contradicted the first, and a one-layer ablation the second.
+4. **A test harness that always said "caught".** Our deliberate-breakage script failed on an import error, which looked like success for every breakage. A control run with nothing broken exposed it. It then found a real gap: no test noticed a threshold that was never re-fitted.
+5. **Quark and onnx versions.** Quark 0.14 needs onnx 1.21 or 1.22. It has its own environment.
 
 **General traps**
 
-5. **Calibrating on test data** is leakage, even without labels.
-6. **Preprocessing that differs** between calibration and inference gives wrong ranges and no error. We reuse the training encoder.
-7. **Rare classes missing from calibration.** Random sampling would give 86% "none". Our set has up to 64 wafers per class.
-8. **`vpmaddubsw` saturates.** Without VNNI, u8 x s8 pairs are added in int16, and `2 x 255 x 127 = 64,770` overflows. The usual cure is 7-bit weights (`reduce_range`). Our CPU has VNNI, which adds directly into int32.
-9. **Rounding rule.** ONNX rounds halves to even. C's `round()` rounds away from zero, so a hand-written kernel can be off by one.
-10. **Quantized logits are coarse.** Our output step is 0.18 with MinMax. That limits how fine any score computed from the logits can be.
+6. **Calibrating on test data** is leakage, even without labels.
+7. **Preprocessing that differs** between calibration and inference gives wrong ranges and no error. We reuse the training encoder.
+8. **Rare classes missing from calibration.** Random sampling would give 86% "none". Our set has up to 64 wafers per class.
+9. **`vpmaddubsw` saturates.** Without VNNI, u8 x s8 pairs are added in int16, and `2 x 255 x 127 = 64,770` overflows. The usual cure is 7-bit weights (`reduce_range`). Our CPU has VNNI, which adds directly into int32.
+10. **Rounding rule.** ONNX rounds halves to even. C's `round()` rounds away from zero, so a hand-written kernel can be off by one.
+11. **Quantized logits are coarse.** Our output step is 0.18 with MinMax. That limits how fine any score computed from the logits can be.
 
 ---
 
@@ -244,15 +287,15 @@ MinMax and Percentile are within noise of FP32. Entropy clipped conv 5 at 6.5 ou
 
 **Q4. Which layer would you keep in FP32?**
 With MinMax, the linear layer: it does the most harm alone, and it has only 1,024 of the 35 M MACs, so keeping it in float costs almost nothing. At 43.7 dB there is no need yet.
-*Follow-up: why not conv 5, which has the lowest SQNR?* That number includes noise from earlier layers. Alone it is harmless.
+*Follow-up: why not conv 5, which has the lowest SQNR?* Its noise is mostly its own output rounding, but the pooling layer averages 64 positions and cancels much of it. Quantizing conv 5 alone leaves the logits at 54 dB.
 
 **Q5. Does quantization break your OOD detector?**
-Not with MinMax: MSP AUROC moves from 0.602 to 0.614. With Entropy it *rises* to 0.727, and an ablation shows that clipping causes it.
+Not with MinMax: MSP AUROC moves from 0.602 to 0.614. With Entropy it *rises* to 0.727. Clipping causes it, by making defects in general less confident. Against known defects only, the gain is small: 0.635 to 0.664.
 *Follow-up: so would you ship Entropy?* No. The finding came from the held-out class, so it needs confirmation on another one.
 
 **Q6. How did you choose the INT8 model?**
 Best macro-F1 on the calibration split, not on test. Percentile was better on test, but the order flipped between the splits.
-*Follow-up: how large is the noise?* 42 to 46 predictions out of 25,233 changed, some for the better and some for the worse.
+*Follow-up: how large is the noise?* 44 to 46 predictions out of 25,233 changed, some for the better and some for the worse.
 
 **Q7. Why QDQ instead of QOperator?**
 The file stays a valid float graph, so each backend picks its own integer kernels, and unsupported parts can fall back to float.
