@@ -64,20 +64,57 @@ TEST(Gemm, Im2colTimesWeightsIsTheConvolution) {
   }
 }
 
+std::vector<FloatMicroKernel> usable_kernels() {
+  std::vector<FloatMicroKernel> kernels{float_kernel_generic};
+  const auto best = select_float_kernel(detect_cpu_features());
+  if (best != kernels[0]) kernels.push_back(best);
+  return kernels;
+}
+
 TEST(PackedGemm, MatchesTheReferenceForEveryShape) {
   for (const ConvShape& s : kShapes) {
     const auto x = random_values(s.in_size(), 3);
     const auto w = random_values(s.out_channels * s.patch(), 4);
     const std::size_t m = s.out_channels, n = s.out_pixels(), k = s.patch();
-    std::vector<float> columns(k * n), expected(m * n, 0.5f), y(m * n, 0.5f);
+    std::vector<float> columns(k * n), expected(m * n, 0.5f);
     im2col(s, x.data(), columns.data());
     gemm_ijk(m, n, k, w.data(), columns.data(), expected.data());
     const PackedWeights packed(m, k, w.data());
     Tensor<float> scratch({packed_scratch_size(k, n)});
-    gemm_packed(packed, 0, n, y.data(), n, float_kernel_generic, scratch.data(),
-                MatrixColumns{columns.data(), n});
-    EXPECT_EQ(max_abs_diff(y.data(), expected.data(), y.size()), 0.0f) << k << "x" << n;
+    for (FloatMicroKernel kernel : usable_kernels()) {
+      std::vector<float> y(m * n, 0.5f);
+      gemm_packed(packed, 0, n, y.data(), n, kernel, scratch.data(),
+                  MatrixColumns{columns.data(), n});
+      EXPECT_EQ(max_abs_diff(y.data(), expected.data(), y.size()), 0.0f) << k << "x" << n;
+    }
   }
+}
+
+TEST(PackedGemm, KernelsNeverWriteOutsideTheirRows) {
+  const auto a = random_values(10 * kMr, 5);
+  Tensor<float> b({10 * kNr});
+  b[3] = 1;
+  for (FloatMicroKernel kernel : usable_kernels()) {
+    for (std::size_t rows = 1; rows <= kMr; ++rows) {
+      std::vector<float> c((kMr + 1) * 20, 1e9f);  // no product gets there
+      kernel(10, a.data(), b.data(), c.data(), 20, rows, false);
+      for (std::size_t i = 0; i < c.size(); ++i) {
+        const bool inside = i / 20 < rows && i % 20 < kNr;
+        EXPECT_EQ(c[i] != 1e9f, inside) << "rows " << rows << " at " << i;
+      }
+    }
+  }
+}
+
+TEST(PackedGemm, DispatchNeedsBothAvx2AndFma) {
+  CpuFeatures cpu;
+  EXPECT_EQ(select_float_kernel(cpu), float_kernel_generic);
+  cpu.avx2 = true;
+  EXPECT_EQ(select_float_kernel(cpu), float_kernel_generic);
+#if defined(__x86_64__)
+  cpu.fma = true;
+  EXPECT_EQ(select_float_kernel(cpu), float_kernel_avx2);
+#endif
 }
 
 TEST(PackedGemm, BlocksFitTheirCaches) {

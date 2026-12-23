@@ -20,5 +20,12 @@ using FloatMicroKernel = void (*)(std::size_t kc, const float* a, const float* b
 
 void float_kernel_generic(std::size_t kc, const float* a, const float* b, float* c,
                           std::size_t ldc, std::size_t rows, bool accumulate);
+#if defined(__x86_64__)
+void float_kernel_avx2(std::size_t kc, const float* a, const float* b, float* c, std::size_t ldc,
+                       std::size_t rows, bool accumulate);
+#endif
+
+// The fastest kernel that `cpu` can run.
+FloatMicroKernel select_float_kernel(const CpuFeatures& cpu);
 
 }  // namespace waferlens

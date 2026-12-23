@@ -40,16 +40,21 @@ if(ENABLE_TSAN)
   add_link_options(-fsanitize=thread)
 endif()
 
-# No -march=native here: AVX2 code will live in dedicated files with their own
-# flags behind a runtime check, so the binary still starts on older CPUs.
+# No -march=native here: AVX2 code lives in dedicated files with their own flags
+# behind a runtime check, so the binary still starts on older CPUs.
 add_library(waferlens_core STATIC
   src/cpu_features.cpp
   src/cpu_model.cpp
   src/gemm.cpp
+  src/kernels.cpp
   src/npy.cpp
   src/ops.cpp
   src/wafer.cpp
   src/wlbin.cpp)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+  target_sources(waferlens_core PRIVATE src/kernels_avx2.cpp)
+  set_source_files_properties(src/kernels_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+endif()
 target_include_directories(waferlens_core PUBLIC include)
 target_link_libraries(waferlens_core
   PUBLIC OpenMP::OpenMP_CXX Threads::Threads

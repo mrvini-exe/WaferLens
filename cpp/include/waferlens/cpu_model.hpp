@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "waferlens/cpu_features.hpp"
 #include "waferlens/gemm.hpp"
 #include "waferlens/ops.hpp"
 #include "waferlens/tensor.hpp"
@@ -20,14 +21,17 @@ enum class Kernel {
   kIjk,        // im2col, then a matrix product in i-j-k order
   kIkjScalar,  // i-k-j order, auto-vectorization off
   kIkj,        // i-k-j order
-  kBlocked,    // cache blocks, packed operands, 6x16 register tile in plain C++
+  kBlocked,    // cache blocks, packed operands, 6x16 register tile, baseline SSE2
+  kSimd,       // the same with the best micro-kernel for this CPU (AVX2 + FMA)
 };
 
 std::string to_string(Kernel kernel);
 Kernel kernel_from_string(const std::string& name);  // throws std::invalid_argument
 
 struct RuntimeOptions {
-  Kernel kernel = Kernel::kNaive;
+  Kernel kernel = Kernel::kSimd;
+  // What the kernels may use. Tests clear flags to reach the fallbacks.
+  CpuFeatures cpu = detect_cpu_features();
 };
 
 // The FP32 model on our own kernels, without any third-party library.

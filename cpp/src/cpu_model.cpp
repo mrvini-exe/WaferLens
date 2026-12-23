@@ -17,12 +17,14 @@ constexpr std::pair<Kernel, const char*> kKernelNames[] = {
     {Kernel::kIkjScalar, "ikj_scalar"},
     {Kernel::kIkj, "ikj"},
     {Kernel::kBlocked, "blocked"},
+    {Kernel::kSimd, "simd"},
 };
 
-bool uses_packing(Kernel kernel) { return kernel == Kernel::kBlocked; }
+bool uses_packing(Kernel kernel) { return kernel >= Kernel::kBlocked; }
 
-void convolve(Kernel kernel, const ConvShape& s, const Layer& layer, const PackedWeights& packed,
+void convolve(const RuntimeOptions& options, const ConvShape& s, const Layer& layer, const PackedWeights& packed,
               const float* x, float* y) {
+  const Kernel kernel = options.kernel;
   if (kernel == Kernel::kNaive) {
     conv2d_naive(s, x, layer.weight.data(), layer.bias.data(), y);
     return;
@@ -35,7 +37,9 @@ void convolve(Kernel kernel, const ConvShape& s, const Layer& layer, const Packe
   }
   if (uses_packing(kernel)) {
     Tensor<float> scratch({packed_scratch_size(s.patch(), pixels)});
-    gemm_packed(packed, 0, pixels, y, pixels, float_kernel_generic, scratch.data(),
+    const FloatMicroKernel micro_kernel =
+        kernel == Kernel::kSimd ? select_float_kernel(options.cpu) : float_kernel_generic;
+    gemm_packed(packed, 0, pixels, y, pixels, micro_kernel, scratch.data(),
                 MatrixColumns{columns.data(), pixels});
     return;
   }
@@ -112,7 +116,7 @@ void CpuModel::run(const float* input, float* logits, const Observer& observer) 
     Tensor<float> next({conv ? s.out_size() : layer.out_channels});
     switch (layer.op) {
       case LayerOp::kConv2d:
-        convolve(options_.kernel, s, layer, packed_[i], x, next.data());
+        convolve(options_, s, layer, packed_[i], x, next.data());
         break;
       case LayerOp::kGlobalAvgPool:
         global_avg_pool(x, s.in_channels, s.in_height * s.in_width, next.data());

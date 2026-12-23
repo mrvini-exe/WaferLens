@@ -70,13 +70,25 @@ TEST_P(Parity, LogitsMatchPyTorch) {
   EXPECT_LT(diff, kGate);
 }
 
-INSTANTIATE_TEST_SUITE_P(Kernels, Parity,
-                         ::testing::Values(Config{{Kernel::kNaive}, "naive"},
-                                           Config{{Kernel::kIjk}, "ijk"},
-                                           Config{{Kernel::kIkjScalar}, "ikj_scalar"},
-                                           Config{{Kernel::kIkj}, "ikj"},
-                                           Config{{Kernel::kBlocked}, "blocked"}),
-                         [](const auto& param) { return param.param.name; });
+RuntimeOptions with(Kernel kernel) {
+  RuntimeOptions options;
+  options.kernel = kernel;
+  return options;
+}
+RuntimeOptions without_simd(Kernel kernel) {
+  RuntimeOptions options = with(kernel);
+  options.cpu = {};
+  return options;
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Kernels, Parity,
+    ::testing::Values(Config{with(Kernel::kNaive), "naive"}, Config{with(Kernel::kIjk), "ijk"},
+                      Config{with(Kernel::kIkjScalar), "ikj_scalar"},
+                      Config{with(Kernel::kIkj), "ikj"}, Config{with(Kernel::kBlocked), "blocked"},
+                      Config{with(Kernel::kSimd), "simd"},
+                      Config{without_simd(Kernel::kSimd), "simd_fallback"}),
+    [](const auto& param) { return param.param.name; });
 
 TEST(CpuModel, ScoresAWaferLikeTheServingCode) {
   SKIP_WITHOUT(golden("logits.npy"));
@@ -105,8 +117,9 @@ TEST(CpuModel, RejectsBadInput) {
 }
 
 TEST(KernelNames, RoundTrip) {
-  EXPECT_EQ(kernel_from_string("naive"), Kernel::kNaive);
-  EXPECT_EQ(to_string(Kernel::kNaive), "naive");
+  for (const char* name : {"naive", "ijk", "ikj_scalar", "ikj", "blocked", "simd"}) {
+    EXPECT_EQ(to_string(kernel_from_string(name)), name);
+  }
   EXPECT_THROW(kernel_from_string("magic"), std::invalid_argument);
 }
 
