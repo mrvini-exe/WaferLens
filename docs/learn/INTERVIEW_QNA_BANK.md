@@ -37,3 +37,28 @@ figures stay out until `artifacts/reports/` holds results from real data.
 | Why both `val` and `calib`? | Fitting thresholds on the data that picked the model makes them optimistic. |
 | What is the effective sample size with correlated lots? | `n / (1 + (m - 1) rho)`. |
 | Which augmentation is invalid? | Cropping: it can remove the edge that defines the class. |
+
+## Phase 2: Model, trust and export ([guide](02_cnn_ood_xai_bn_folding.md))
+
+| Question | Answer |
+|---|---|
+| Describe your network. | Six 3x3 convolutions, three with stride 2, then global average pooling and a linear layer. 34.8 M MACs, 144,648 parameters after folding. |
+| Why strided convolutions, not max pooling? | Fewer op types to write in C++, and the downsampling is learned. |
+| MACs of a convolution? | `C_out x H_out x W_out x C_in x K^2`. |
+| What does batch norm do at inference? | A constant scale and shift per channel. |
+| BN folding formula? | `s = gamma / sqrt(var + eps)`, `W' = sW`, `b' = s(b - mean) + beta`. |
+| Why verify folding in float64? | To separate wrong algebra from float32 rounding. |
+| Focal loss in one line? | Cross-entropy times `(1 - p)^gamma`, so easy samples count less. |
+| How would you test a focal loss? | At `gamma = 0` it must equal weighted cross-entropy. |
+| Effective-number weights? | `(1 - b) / (1 - b^n)`. They level off, unlike `1/n`. |
+| Energy score? | `-T log sum exp(z/T)`. Higher means more likely unknown. |
+| Why can softmax be confident on an unknown? | It sees only differences between logits, not their size. |
+| What is AUROC? | The probability that a random unknown scores above a random known. |
+| What is FPR@95TPR? | The share of unknowns accepted when 95% of knowns are. |
+| Why does temperature scaling keep accuracy? | Dividing all logits by one positive number keeps their order. |
+| What is Grad-CAM for a GAP + Linear head? | Exactly classic CAM: `ReLU(sum_k W_ck A_k)`. |
+| What is your shortcut audit? | Shuffle the dies: same count, no pattern. Spatial classes must collapse, density classes must survive. |
+| How do you stop NaN from passing a test? | Write `if not diff < bound`, not `if diff >= bound`. |
+| Why your own weight format? | No protobuf, 64-byte aligned tensors, usable straight from a mapped file, CRC for damage. |
+| Why not require bit-exact float parity? | Order of operations, FMA and thread count change rounding. We use `max_abs_diff < 1e-5`. |
+| How do you know your tests are good? | We broke the code on purpose in over 20 places. Two breakages went unnoticed, and both now have tests. |
