@@ -34,3 +34,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** Validation picks the checkpoint. Fitting the temperature and the OOD threshold on the same wafers would make both look better than they are.
 **Decision.** Four splits by lot: train 65%, val 10%, calib 10%, test 15%. INT8 calibration in Phase 3 also uses `calib`.
 **Consequence.** Rare classes get few calibration wafers.
+
+## ADR-007: Keep wafers as uint8 maps and encode per batch on the device
+**Context.** One-hot float32 tensors take 12x the memory of the uint8 map.
+**Decision.** Store `(N, 64, 64)` uint8, then slice, augment and one-hot encode each batch on the GPU.
+**Consequence.** No DataLoader workers. Augmentation acts on categories, so it cannot blend them.
