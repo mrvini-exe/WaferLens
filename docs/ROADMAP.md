@@ -37,7 +37,7 @@
 - [x] **C17** `feat(cpp)`: ONNX Runtime session wrapper and golden parity test
 - [x] **C18** `feat(cpp)`: bounded mutex/condition_variable ring buffer
 - [x] **C19** `feat(cpp)`: multithreaded inference pipeline
-- [ ] **C20** `bench(cpp)`: p50/p95/p99 latency and throughput harness
+- [x] **C20** `bench(cpp)`: p50/p95/p99 latency and throughput harness
 
 ## Phase 5: Custom Conv2D/GEMM runtime
 - [ ] **C21** `feat(runtime)`: naive FP32 Conv2D/Linear, golden parity gate `< 1e-5`

@@ -1,0 +1,513 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T18:16:41+00:00",
+  "versions": {
+    "python": "3.14.4",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "system": {
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "logical_cpus": 8,
+    "governor": "powersave",
+    "load_average_before": 1.76904296875
+  },
+  "wafers_per_run": 2000,
+  "repeats": 9,
+  "burn_in_rounds": 2,
+  "batch_size": 1,
+  "queue_capacity": 32,
+  "results": [
+    {
+      "model": "fp32",
+      "workers": 1,
+      "intra_op_threads": 1,
+      "service_ms": {
+        "p50": {
+          "median": 0.722315,
+          "min": 0.671049,
+          "max": 0.929654
+        },
+        "p95": {
+          "median": 0.873497,
+          "min": 0.742814,
+          "max": 1.03408
+        },
+        "p99": {
+          "median": 0.927487,
+          "min": 0.791506,
+          "max": 1.09046
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 23.592,
+          "min": 22.2772,
+          "max": 31.0301
+        },
+        "p95": {
+          "median": 28.0675,
+          "min": 22.9406,
+          "max": 32.8623
+        },
+        "p99": {
+          "median": 29.6567,
+          "min": 23.3588,
+          "max": 44.8889
+        }
+      },
+      "wafers_per_second": {
+        "median": 1334.76,
+        "min": 1059.19,
+        "max": 1469.83
+      },
+      "peak_rss_mib": {
+        "median": 33.6914,
+        "min": 33.6328,
+        "max": 33.707
+      }
+    },
+    {
+      "model": "fp32",
+      "workers": 2,
+      "intra_op_threads": 1,
+      "service_ms": {
+        "p50": {
+          "median": 0.855352,
+          "min": 0.769594,
+          "max": 1.03736
+        },
+        "p95": {
+          "median": 1.13059,
+          "min": 0.829784,
+          "max": 1.15297
+        },
+        "p99": {
+          "median": 1.18867,
+          "min": 0.874385,
+          "max": 1.29797
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 14.1842,
+          "min": 12.744,
+          "max": 17.3142
+        },
+        "p95": {
+          "median": 16.106,
+          "min": 13.3962,
+          "max": 18.8095
+        },
+        "p99": {
+          "median": 16.4404,
+          "min": 13.6428,
+          "max": 21.5452
+        }
+      },
+      "wafers_per_second": {
+        "median": 2213.66,
+        "min": 1920.95,
+        "max": 2584.01
+      },
+      "peak_rss_mib": {
+        "median": 34.3984,
+        "min": 34.1562,
+        "max": 34.4492
+      }
+    },
+    {
+      "model": "fp32",
+      "workers": 4,
+      "intra_op_threads": 1,
+      "service_ms": {
+        "p50": {
+          "median": 1.05538,
+          "min": 0.964237,
+          "max": 1.15204
+        },
+        "p95": {
+          "median": 1.16867,
+          "min": 1.13668,
+          "max": 1.94674
+        },
+        "p99": {
+          "median": 1.32169,
+          "min": 1.20463,
+          "max": 4.1625
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 8.73661,
+          "min": 8.00065,
+          "max": 9.49393
+        },
+        "p95": {
+          "median": 9.36968,
+          "min": 8.80906,
+          "max": 13.4328
+        },
+        "p99": {
+          "median": 9.73714,
+          "min": 9.10758,
+          "max": 14.7078
+        }
+      },
+      "wafers_per_second": {
+        "median": 3778.34,
+        "min": 3254.49,
+        "max": 4146.52
+      },
+      "peak_rss_mib": {
+        "median": 35.4023,
+        "min": 35.3789,
+        "max": 36.6289
+      }
+    },
+    {
+      "model": "fp32",
+      "workers": 1,
+      "intra_op_threads": 2,
+      "service_ms": {
+        "p50": {
+          "median": 0.445992,
+          "min": 0.415401,
+          "max": 1.05121
+        },
+        "p95": {
+          "median": 0.561992,
+          "min": 0.480876,
+          "max": 1.06099
+        },
+        "p99": {
+          "median": 0.627977,
+          "min": 0.504731,
+          "max": 1.06916
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 14.749,
+          "min": 13.9907,
+          "max": 34.3029
+        },
+        "p95": {
+          "median": 17.7196,
+          "min": 14.6509,
+          "max": 35.2714
+        },
+        "p99": {
+          "median": 18.6491,
+          "min": 15.0931,
+          "max": 38.2415
+        }
+      },
+      "wafers_per_second": {
+        "median": 2145.87,
+        "min": 962.219,
+        "max": 2356.52
+      },
+      "peak_rss_mib": {
+        "median": 33.8945,
+        "min": 33.8359,
+        "max": 33.9297
+      }
+    },
+    {
+      "model": "fp32",
+      "workers": 1,
+      "intra_op_threads": 4,
+      "service_ms": {
+        "p50": {
+          "median": 0.347695,
+          "min": 0.283978,
+          "max": 0.542788
+        },
+        "p95": {
+          "median": 0.473816,
+          "min": 0.351685,
+          "max": 0.701593
+        },
+        "p99": {
+          "median": 0.575775,
+          "min": 0.386183,
+          "max": 1.95174
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 11.5667,
+          "min": 9.70907,
+          "max": 18.1668
+        },
+        "p95": {
+          "median": 13.9928,
+          "min": 10.5883,
+          "max": 31.6357
+        },
+        "p99": {
+          "median": 15.8218,
+          "min": 10.9161,
+          "max": 63.9112
+        }
+      },
+      "wafers_per_second": {
+        "median": 2670.13,
+        "min": 1829.44,
+        "max": 3420.89
+      },
+      "peak_rss_mib": {
+        "median": 33.8945,
+        "min": 33.8789,
+        "max": 34.0234
+      }
+    },
+    {
+      "model": "minmax",
+      "workers": 1,
+      "intra_op_threads": 1,
+      "service_ms": {
+        "p50": {
+          "median": 0.377337,
+          "min": 0.345891,
+          "max": 0.48035
+        },
+        "p95": {
+          "median": 0.471298,
+          "min": 0.402178,
+          "max": 0.71974
+        },
+        "p99": {
+          "median": 0.571114,
+          "min": 0.446827,
+          "max": 0.926751
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 12.6907,
+          "min": 11.5687,
+          "max": 16.4114
+        },
+        "p95": {
+          "median": 14.6397,
+          "min": 12.6214,
+          "max": 22.2375
+        },
+        "p99": {
+          "median": 15.6358,
+          "min": 13.1332,
+          "max": 26.1772
+        }
+      },
+      "wafers_per_second": {
+        "median": 2561.68,
+        "min": 1973.66,
+        "max": 2784.43
+      },
+      "peak_rss_mib": {
+        "median": 32.4258,
+        "min": 32.4219,
+        "max": 32.4492
+      }
+    },
+    {
+      "model": "minmax",
+      "workers": 2,
+      "intra_op_threads": 1,
+      "service_ms": {
+        "p50": {
+          "median": 0.504466,
+          "min": 0.445285,
+          "max": 0.563016
+        },
+        "p95": {
+          "median": 0.69076,
+          "min": 0.570115,
+          "max": 0.856747
+        },
+        "p99": {
+          "median": 0.763887,
+          "min": 0.667397,
+          "max": 0.954595
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 8.44334,
+          "min": 7.52656,
+          "max": 9.66578
+        },
+        "p95": {
+          "median": 10.1307,
+          "min": 8.22632,
+          "max": 14.057
+        },
+        "p99": {
+          "median": 10.7052,
+          "min": 8.87057,
+          "max": 14.8438
+        }
+      },
+      "wafers_per_second": {
+        "median": 3708.93,
+        "min": 3222.07,
+        "max": 4337.53
+      },
+      "peak_rss_mib": {
+        "median": 33.457,
+        "min": 33.4336,
+        "max": 33.4922
+      }
+    },
+    {
+      "model": "minmax",
+      "workers": 4,
+      "intra_op_threads": 1,
+      "service_ms": {
+        "p50": {
+          "median": 0.684512,
+          "min": 0.473081,
+          "max": 0.931411
+        },
+        "p95": {
+          "median": 0.944564,
+          "min": 0.683878,
+          "max": 1.041
+        },
+        "p99": {
+          "median": 1.00507,
+          "min": 0.744499,
+          "max": 1.23196
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 5.72059,
+          "min": 4.12507,
+          "max": 7.22954
+        },
+        "p95": {
+          "median": 6.76399,
+          "min": 4.66129,
+          "max": 8.20147
+        },
+        "p99": {
+          "median": 7.20245,
+          "min": 4.88689,
+          "max": 8.40128
+        }
+      },
+      "wafers_per_second": {
+        "median": 5600.44,
+        "min": 4413.12,
+        "max": 7947.87
+      },
+      "peak_rss_mib": {
+        "median": 35.168,
+        "min": 35.0547,
+        "max": 35.1953
+      }
+    },
+    {
+      "model": "minmax",
+      "workers": 1,
+      "intra_op_threads": 2,
+      "service_ms": {
+        "p50": {
+          "median": 0.303527,
+          "min": 0.242698,
+          "max": 0.453801
+        },
+        "p95": {
+          "median": 0.397505,
+          "min": 0.30796,
+          "max": 0.519759
+        },
+        "p99": {
+          "median": 0.425984,
+          "min": 0.365964,
+          "max": 0.561605
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 10.2086,
+          "min": 8.22489,
+          "max": 15.2362
+        },
+        "p95": {
+          "median": 12.6894,
+          "min": 9.00631,
+          "max": 17.5096
+        },
+        "p99": {
+          "median": 13.6529,
+          "min": 10.6548,
+          "max": 23.0079
+        }
+      },
+      "wafers_per_second": {
+        "median": 3200.91,
+        "min": 2134.18,
+        "max": 3945.33
+      },
+      "peak_rss_mib": {
+        "median": 32.4961,
+        "min": 32.4883,
+        "max": 32.5039
+      }
+    },
+    {
+      "model": "minmax",
+      "workers": 1,
+      "intra_op_threads": 4,
+      "service_ms": {
+        "p50": {
+          "median": 0.198692,
+          "min": 0.167094,
+          "max": 0.333966
+        },
+        "p95": {
+          "median": 0.251146,
+          "min": 0.198359,
+          "max": 0.466162
+        },
+        "p99": {
+          "median": 0.279774,
+          "min": 0.213087,
+          "max": 2.47837
+        }
+      },
+      "queue_wait_ms": {
+        "p50": {
+          "median": 6.76638,
+          "min": 5.60562,
+          "max": 11.5751
+        },
+        "p95": {
+          "median": 7.81751,
+          "min": 6.22475,
+          "max": 27.3773
+        },
+        "p99": {
+          "median": 8.7352,
+          "min": 6.36547,
+          "max": 39.4215
+        }
+      },
+      "wafers_per_second": {
+        "median": 4839.53,
+        "min": 2430.82,
+        "max": 5955.59
+      },
+      "peak_rss_mib": {
+        "median": 32.6445,
+        "min": 32.6367,
+        "max": 32.6992
+      }
+    }
+  ]
+}

@@ -68,6 +68,8 @@ if(ONNXRUNTIME_INCLUDE_DIR AND ONNXRUNTIME_LIBRARY)
   target_link_libraries(waferlens_ort
     PUBLIC waferlens_core
     PRIVATE onnxruntime waferlens_warnings)
+  add_executable(ort_bench bench/ort_bench.cpp)
+  target_link_libraries(ort_bench PRIVATE waferlens_ort waferlens_warnings)
 else()
   set(WAFERLENS_HAS_ORT FALSE)
   message(WARNING "ONNX Runtime not found: serving code and its tests are NOT built. "
