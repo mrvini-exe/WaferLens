@@ -1,0 +1,31 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T17:17:54+00:00",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3"
+  },
+  "parity": {
+    "folded_vs_unfolded_float64": {
+      "max_abs_diff": 1.4210854715202004e-14,
+      "bound": 1e-06
+    },
+    "folded_vs_unfolded_float32": {
+      "max_abs_diff": 7.62939453125e-06,
+      "bound": 0.0001
+    },
+    "onnxruntime_vs_folded_float32": {
+      "max_abs_diff": 3.814697265625e-06,
+      "bound": 1e-05
+    }
+  },
+  "largest_logit": 25.962980270385742,
+  "parameters": 144648,
+  "file_bytes": {
+    "wafernet.onnx": 580707,
+    "wafernet.wlbin": 579168
+  },
+  "int8_calibration_wafers": 460
+}

@@ -1,0 +1,84 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T17:12:22+00:00",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3"
+  },
+  "seed": 42,
+  "dedup": {
+    "input_rows": 172950,
+    "output_rows": 169680,
+    "duplicates_removed": 3242,
+    "conflicting_removed": 28
+  },
+  "splits": {
+    "class_counts": {
+      "calib": {
+        "Center": 427,
+        "Donut": 0,
+        "Edge-Loc": 466,
+        "Edge-Ring": 944,
+        "Loc": 319,
+        "Near-full": 12,
+        "Random": 73,
+        "Scratch": 105,
+        "none": 14427
+      },
+      "ood_test": {
+        "Center": 0,
+        "Donut": 555,
+        "Edge-Loc": 0,
+        "Edge-Ring": 0,
+        "Loc": 0,
+        "Near-full": 0,
+        "Random": 0,
+        "Scratch": 0,
+        "none": 0
+      },
+      "test": {
+        "Center": 642,
+        "Donut": 0,
+        "Edge-Loc": 724,
+        "Edge-Ring": 1428,
+        "Loc": 498,
+        "Near-full": 20,
+        "Random": 115,
+        "Scratch": 165,
+        "none": 21641
+      },
+      "train": {
+        "Center": 2789,
+        "Donut": 0,
+        "Edge-Loc": 3495,
+        "Edge-Ring": 6351,
+        "Loc": 2436,
+        "Near-full": 97,
+        "Random": 591,
+        "Scratch": 807,
+        "none": 93778
+      },
+      "val": {
+        "Center": 428,
+        "Donut": 0,
+        "Edge-Loc": 466,
+        "Edge-Ring": 945,
+        "Loc": 319,
+        "Near-full": 12,
+        "Random": 73,
+        "Scratch": 105,
+        "none": 14427
+      }
+    },
+    "lots_per_split": {
+      "calib": 1756,
+      "ood_test": 233,
+      "test": 2045,
+      "train": 5137,
+      "val": 1769
+    },
+    "donut_lots": 233
+  }
+}

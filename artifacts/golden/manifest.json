@@ -1,0 +1,92 @@
+{
+  "data_source": "wm811k",
+  "reference": "PyTorch CPU float32, eval mode, batch norm folded",
+  "samples": 32,
+  "layer_samples": 4,
+  "layers": [
+    {
+      "file": "layer_0_conv2d.npy",
+      "op": "conv2d",
+      "relu": true,
+      "shape": [
+        4,
+        16,
+        64,
+        64
+      ]
+    },
+    {
+      "file": "layer_1_conv2d.npy",
+      "op": "conv2d",
+      "relu": true,
+      "shape": [
+        4,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "file": "layer_2_conv2d.npy",
+      "op": "conv2d",
+      "relu": true,
+      "shape": [
+        4,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "file": "layer_3_conv2d.npy",
+      "op": "conv2d",
+      "relu": true,
+      "shape": [
+        4,
+        64,
+        16,
+        16
+      ]
+    },
+    {
+      "file": "layer_4_conv2d.npy",
+      "op": "conv2d",
+      "relu": true,
+      "shape": [
+        4,
+        64,
+        16,
+        16
+      ]
+    },
+    {
+      "file": "layer_5_conv2d.npy",
+      "op": "conv2d",
+      "relu": true,
+      "shape": [
+        4,
+        128,
+        8,
+        8
+      ]
+    },
+    {
+      "file": "layer_6_global_avg_pool.npy",
+      "op": "global_avg_pool",
+      "relu": false,
+      "shape": [
+        4,
+        128
+      ]
+    },
+    {
+      "file": "layer_7_linear.npy",
+      "op": "linear",
+      "relu": false,
+      "shape": [
+        4,
+        8
+      ]
+    }
+  ]
+}

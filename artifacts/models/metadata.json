@@ -1,0 +1,18 @@
+{
+  "data_source": "wm811k",
+  "classes": [
+    "none",
+    "Center",
+    "Edge-Loc",
+    "Edge-Ring",
+    "Loc",
+    "Near-full",
+    "Random",
+    "Scratch"
+  ],
+  "open_set_class": "Donut",
+  "temperature": 0.47074664749564366,
+  "energy_threshold": -2.521968126296997,
+  "model_fingerprint": "857bbeda7f87ba164118c09e97a94a10",
+  "best_epoch": 23
+}

@@ -1,0 +1,77 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T17:17:48+00:00",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3"
+  },
+  "spatial_retention": 0.0014757916504180516,
+  "control_retention": 1.0142857142857142,
+  "per_class": {
+    "none": {
+      "recall": 0.992,
+      "shuffled_recall": 0.996,
+      "mask_only_recall": 0.786,
+      "wafers": 500,
+      "shuffled_mostly_predicted_as": "none"
+    },
+    "Center": {
+      "recall": 0.886,
+      "shuffled_recall": 0.0,
+      "mask_only_recall": 0.0,
+      "wafers": 500,
+      "shuffled_mostly_predicted_as": "none"
+    },
+    "Edge-Loc": {
+      "recall": 0.802,
+      "shuffled_recall": 0.0,
+      "mask_only_recall": 0.0,
+      "wafers": 500,
+      "shuffled_mostly_predicted_as": "none"
+    },
+    "Edge-Ring": {
+      "recall": 0.972,
+      "shuffled_recall": 0.0,
+      "mask_only_recall": 0.0,
+      "wafers": 500,
+      "shuffled_mostly_predicted_as": "none"
+    },
+    "Loc": {
+      "recall": 0.7128514056224899,
+      "shuffled_recall": 0.006024096385542169,
+      "mask_only_recall": 0.3895582329317269,
+      "wafers": 498,
+      "shuffled_mostly_predicted_as": "none"
+    },
+    "Near-full": {
+      "recall": 1.0,
+      "shuffled_recall": 1.0,
+      "mask_only_recall": 0.0,
+      "wafers": 20,
+      "shuffled_mostly_predicted_as": "Near-full"
+    },
+    "Random": {
+      "recall": 0.8260869565217391,
+      "shuffled_recall": 0.8521739130434782,
+      "mask_only_recall": 0.0,
+      "wafers": 115,
+      "shuffled_mostly_predicted_as": "Random"
+    },
+    "Scratch": {
+      "recall": 0.7090909090909091,
+      "shuffled_recall": 0.0,
+      "mask_only_recall": 0.03636363636363636,
+      "wafers": 165,
+      "shuffled_mostly_predicted_as": "none"
+    }
+  },
+  "gradcam_focus": {
+    "Center": 1.0660151243209839,
+    "Edge-Loc": 1.6652644872665405,
+    "Edge-Ring": 1.430107593536377,
+    "Loc": 1.387221097946167,
+    "Scratch": 1.4791704416275024
+  }
+}

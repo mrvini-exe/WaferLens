@@ -1,0 +1,44 @@
+{
+  "data_source": "wm811k",
+  "created_utc": "2026-12-23T17:17:38+00:00",
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3"
+  },
+  "energy_threshold": -2.521968126296997,
+  "donut_wafers": 555,
+  "donut_flagged": 0.07387387387387387,
+  "known_kept": 0.9467760472397257,
+  "known_kept_per_class": {
+    "none": 0.9693174991913498,
+    "Center": 0.9361370716510904,
+    "Edge-Loc": 0.48066298342541436,
+    "Edge-Ring": 0.9782913165266106,
+    "Loc": 0.606425702811245,
+    "Near-full": 1.0,
+    "Random": 0.8695652173913043,
+    "Scratch": 0.8787878787878788
+  },
+  "donut_predicted_as": {
+    "none": 10,
+    "Center": 16,
+    "Edge-Loc": 3,
+    "Edge-Ring": 3,
+    "Loc": 444,
+    "Near-full": 0,
+    "Random": 37,
+    "Scratch": 42
+  },
+  "energy": {
+    "auroc": 0.2181623306816506,
+    "auroc_vs_defects_only": 0.49531090110154696,
+    "fpr_at_95_tpr": 0.9315315315315316
+  },
+  "max_softmax": {
+    "auroc": 0.6020151289084829,
+    "auroc_vs_defects_only": 0.6348793113826522,
+    "fpr_at_95_tpr": 0.7207207207207207
+  }
+}
