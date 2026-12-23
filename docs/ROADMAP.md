@@ -9,7 +9,7 @@
 
 ## Phase 0: Bootstrap and toolchain
 - [x] **C01** `chore`: repo skeleton, `.gitignore`, `requirements.txt`, pytest config, design docs
-- [ ] **C02** `build(cpp)`: CMake C++17 + OpenMP + `ENABLE_ASAN` + GoogleTest/CTest, CPU feature probe
+- [x] **C02** `build(cpp)`: CMake C++17 + OpenMP + `ENABLE_ASAN` + GoogleTest/CTest, CPU feature probe
 
 ## Phase 1: Data integrity
 - [ ] **C03** `feat(data)`: LSWMD loader, label normalisation, hash deduplication, synthetic fixtures
