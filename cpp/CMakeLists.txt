@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 project(WaferLensCpp VERSION 0.1.0 LANGUAGES CXX)
 
 option(ENABLE_ASAN "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(ENABLE_TSAN "Build with ThreadSanitizer (cannot be combined with ENABLE_ASAN)" OFF)
 option(WAFERLENS_BUILD_TESTS "Build unit tests" ON)
 
 # Without a build type CMake passes no -O flag at all, which would silently
@@ -30,6 +31,13 @@ if(ENABLE_ASAN)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer
                       -fno-sanitize-recover=undefined)
   add_link_options(-fsanitize=address,undefined)
+endif()
+if(ENABLE_TSAN)
+  if(ENABLE_ASAN)
+    message(FATAL_ERROR "ENABLE_ASAN and ENABLE_TSAN cannot be combined")
+  endif()
+  add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=thread)
 endif()
 
 # No -march=native here: AVX2 code will live in dedicated files with their own
