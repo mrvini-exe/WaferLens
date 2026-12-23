@@ -39,10 +39,10 @@ Training runs on Colab (T4). Everything else runs on a CPU-only laptop.
 | Raw die values | `0` = no die, `1` = pass, `2` = fail. Anything else is an error. |
 | Known classes (index order) | `none, Center, Edge-Loc, Edge-Ring, Loc, Near-full, Random, Scratch` |
 | Open-set class | `Donut`, only ever in `ood_test` |
-| Dedup key | BLAKE2b over shape and bytes of the native map |
+| Dedup key | BLAKE2b of the map after resizing to 64x64, so no network input repeats |
 | Duplicates with conflicting labels | Whole group dropped |
 | Split key | `lotName`; each lot lives in one of `train / val / calib / test` |
-| Lots containing a Donut wafer | Forced to the test side as a whole |
+| Lots with a Donut wafer (counted before dedup) | Forced to the test side as a whole |
 | Resize | Nearest neighbour, integer arithmetic (below) |
 | Tensor | `float32`, `(3, 64, 64)`, channel `c` is `map == c`, channels sum to 1 |
 
@@ -138,6 +138,8 @@ Each stage is `python -m waferlens.<name> --out artifacts` and reads what the pr
 | `evaluate` | Test metrics, temperature, OOD threshold and metrics |
 | `explain` | Grad-CAM figure, shortcut audit |
 | `export` | Fold, check parity, write ONNX, `.wlbin`, golden tensors |
+
+Later stages refuse a checkpoint trained on another split, and `export` refuses thresholds fitted for another model (ADR-016).
 
 | Path | Content |
 |---|---|

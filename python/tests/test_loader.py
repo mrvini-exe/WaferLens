@@ -1,5 +1,6 @@
 import io
 import pickle
+import re
 import struct
 
 import numpy as np
@@ -107,6 +108,19 @@ def test_load_reads_pickles_written_by_python_2(raw_frame, tmp_path):
     path = tmp_path / "python2.pkl"
     path.write_bytes(buffer.getvalue().replace(b"pandas.core.indexes", b"pandas.indexes"))
 
+    pd.testing.assert_frame_equal(load_lswmd(path), normalize_frame(raw_frame))
+
+
+@pytest.mark.parametrize("name", ["Int64Index", "Float64Index"])
+def test_load_reads_index_classes_that_no_longer_exist(raw_frame, tmp_path, name):
+    frame = raw_frame.set_axis(pd.Index(np.arange(len(raw_frame)) * 3))
+    blob = pickle.dumps(frame, protocol=2)
+    # Newer pandas calls the class pandas.Index, older pandas uses the full path.
+    modern = rb"cpandas(\.core\.indexes\.base)?\nIndex\n"
+    legacy, count = re.subn(modern, b"cpandas.indexes.numeric\n" + name.encode() + b"\n", blob)
+    assert count >= 1
+    path = tmp_path / "numeric.pkl"
+    path.write_bytes(legacy.replace(b"pandas.core.indexes", b"pandas.indexes"))
     pd.testing.assert_frame_equal(load_lswmd(path), normalize_frame(raw_frame))
 
 

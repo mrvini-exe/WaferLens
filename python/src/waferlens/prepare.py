@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 from pathlib import Path
+from typing import NamedTuple
 
 import pandas as pd
 
@@ -16,20 +17,28 @@ from waferlens.data.dedup import deduplicate
 from waferlens.data.loader import load_lswmd, normalize_frame
 from waferlens.data.splits import split_by_lot, split_report
 from waferlens.data.synthetic import make_synthetic_lswmd
+from waferlens.provenance import data_fingerprint
 from waferlens.reports import write_report
+
+
+class Prepared(NamedTuple):
+    frame: pd.DataFrame
+    data_source: str
+    fingerprint: str  # changes whenever any wafer changes split
 
 
 def cache_path(out: str | Path) -> Path:
     return Path(out) / "cache" / "wafers.pkl"
 
 
-def load_prepared(out: str | Path) -> tuple[pd.DataFrame, str]:
-    """Return the split table and its data source, as cached by this stage."""
+def load_prepared(out: str | Path) -> Prepared:
+    """Return the split table cached by this stage."""
     path = cache_path(out)
     if not path.is_file():
         raise FileNotFoundError(f"{path} not found; run `python -m waferlens.prepare` first")
     cached = pd.read_pickle(path)
-    return cached["frame"], cached["data_source"]
+    frame, source = cached["frame"], cached["data_source"]
+    return Prepared(frame, source, data_fingerprint(frame, source))
 
 
 def build_parser() -> argparse.ArgumentParser:

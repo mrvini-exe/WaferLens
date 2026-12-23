@@ -27,7 +27,9 @@ figures stay out until `artifacts/reports/` holds results from real data.
 | What is WM-811K? | 811,457 wafer maps, 172,950 labelled, 9 classes. Each die is 0 (absent), 1 (pass) or 2 (fail). |
 | Why split by lot? | Wafers in a lot share tools and history. A random split leaks near-copies into test. |
 | Why deduplicate before splitting? | Afterwards, copies may already sit on both sides. |
-| Why hash the shape as well as the bytes? | Different shapes can hold the same bytes. |
+| What exactly do you hash? | The 64x64 map, because that is what the model sees. Different native maps can become the same input. |
+| Name a leak you found in your own pipeline. | Donut lots were identified after dedup, so a lot whose only Donut was a duplicate could return to training. |
+| How do you stop an old model being tested on a new split? | The checkpoint stores a hash of its split, and later stages refuse a mismatch. |
 | Duplicates with conflicting labels? | Drop the whole group. |
 | Why do Donut lots go to test as a whole? | Lot-mates in training would make the unknown class partly known. |
 | Why nearest neighbour? | Values are categories. Averaging 0 and 2 invents a "pass" die. |
@@ -61,4 +63,4 @@ figures stay out until `artifacts/reports/` holds results from real data.
 | How do you stop NaN from passing a test? | Write `if not diff < bound`, not `if diff >= bound`. |
 | Why your own weight format? | No protobuf, 64-byte aligned tensors, usable straight from a mapped file, CRC for damage. |
 | Why not require bit-exact float parity? | Order of operations, FMA and thread count change rounding. We use `max_abs_diff < 1e-5`. |
-| How do you know your tests are good? | We broke the code on purpose in over 20 places. Two breakages went unnoticed, and both now have tests. |
+| How do you know your tests are good? | We broke the code on purpose in over 20 places. Two breakages went unnoticed, and an independent review found more gaps. All now have tests. |

@@ -2,6 +2,7 @@
 
 import ast
 import json
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,20 @@ def test_every_stage_runs_once_and_in_order(code_cells):
 def test_stage_arguments_are_accepted_by_the_real_parsers(code_cells):
     for name, *arguments in stage_calls(code_cells):
         PARSERS[name]().parse_args(arguments)
+
+
+@pytest.mark.parametrize("prefix", ["", "WaferLens/", "WaferLens-main/"])
+def test_uploaded_zip_works_with_or_without_a_top_folder(code_cells, tmp_path, prefix):
+    source = next(c for c in code_cells if "def unpack_code" in c)
+    tree = ast.parse(source)
+    wanted = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
+    names = {}
+    exec(compile(ast.Module(wanted, []), "cell", "exec"), names)
+    with zipfile.ZipFile(tmp_path / "src.zip", "w") as bundle:
+        bundle.writestr(f"{prefix}python/src/waferlens/__init__.py", "")
+        bundle.writestr(f"{prefix}CLAUDE.md", "")
+    names["unpack_code"](tmp_path / "src.zip", tmp_path / "root")
+    assert (tmp_path / "root/python/src/waferlens/__init__.py").is_file()
 
 
 def test_notebook_has_no_saved_output():

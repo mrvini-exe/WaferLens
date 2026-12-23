@@ -21,8 +21,9 @@ from waferlens.data.dataset import build_arrays
 from waferlens.metrics import classification_report
 from waferlens.ood import auroc, energy_score, energy_threshold, fpr_at_id_tpr, max_softmax_score
 from waferlens.prepare import load_prepared
+from waferlens.provenance import model_fingerprint
 from waferlens.reports import write_report
-from waferlens.train import load_checkpoint, predict_logits
+from waferlens.train import load_trained, predict_logits
 
 
 def _ece(logits: torch.Tensor, labels: torch.Tensor) -> float:
@@ -48,8 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
     models = Path(args.out) / "models"
-    frame, source = load_prepared(args.out)
-    model, _ = load_checkpoint(models / "wafernet.pth")
+    prepared = load_prepared(args.out)
+    frame, source, _ = prepared
+    model, _ = load_trained(args.out, prepared)
     model.to(args.device)
 
     arrays = {s: build_arrays(frame[frame["split"] == s]) for s in ("calib", "test", "ood_test")}
@@ -88,7 +90,11 @@ def main(argv: list[str] | None = None) -> None:
         "max_softmax": _separation(softmax["test"], softmax["ood_test"], is_defect),
     }
 
-    saved = {"temperature": temperature, "energy_threshold": threshold}
+    saved = {
+        "temperature": temperature,
+        "energy_threshold": threshold,
+        "model_fingerprint": model_fingerprint(model),
+    }
     (models / "calibration.json").write_text(json.dumps(saved, indent=2) + "\n")
     for name, report in (("eval_report", eval_report), ("ood_report", ood_report)):
         print(f"wrote {write_report(args.out, name, report, source)}")

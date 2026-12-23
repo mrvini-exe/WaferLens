@@ -25,8 +25,9 @@ from waferlens.data.encode import encode_batch
 from waferlens.fold import FoldedNet, fold_model
 from waferlens.onnx_export import build_onnx
 from waferlens.prepare import load_prepared
+from waferlens.provenance import StaleArtifactError, model_fingerprint
 from waferlens.reports import write_report
-from waferlens.train import load_checkpoint
+from waferlens.train import load_trained
 from waferlens.wlbin import write_wlbin
 
 GOLDEN_SAMPLES = 32
@@ -100,9 +101,15 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
     out = Path(args.out)
     models = out / "models"
-    frame, source = load_prepared(out)
-    model, meta = load_checkpoint(models / "wafernet.pth")
+    prepared = load_prepared(out)
+    frame, source, _ = prepared
+    model, meta = load_trained(out, prepared)
     calibration = json.loads((models / "calibration.json").read_text())
+    if calibration["model_fingerprint"] != model_fingerprint(model):
+        raise StaleArtifactError(
+            "calibration.json belongs to a different model. "
+            "Run `python -m waferlens.evaluate` again."
+        )
 
     golden = build_arrays(pick_golden(frame[frame["split"] == "test"], args.seed))
     x = encode_batch(golden.maps)
@@ -135,7 +142,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         }
 
     (models / "wafernet.onnx").write_bytes(onnx_bytes)
-    write_wlbin(models / "wafernet.wlbin", layers, **calibration)
+    write_wlbin(
+        models / "wafernet.wlbin",
+        layers,
+        temperature=calibration["temperature"],
+        energy_threshold=calibration["energy_threshold"],
+    )
     (models / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     write_golden(out / "golden", net, x, golden.labels, source)
 

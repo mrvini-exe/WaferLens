@@ -55,7 +55,7 @@ We close three separate routes:
 | Route | Defence |
 |---|---|
 | Same process history | Split by `lotName` |
-| Identical maps in different lots | Hash and deduplicate *before* splitting |
+| Identical network inputs in different lots | Hash the 64x64 map and deduplicate *before* splitting |
 | Lot-mates of the open-set class | Send every lot with a Donut to the test side |
 
 ### 1.3 Nearest-neighbour resizing
@@ -131,21 +131,28 @@ as much as 9,900 of 147,431 "none" wafers.
 2. **Python 2 pickles.** pandas 3 no longer retries with latin-1, so pickled Python 2
    array bytes above 127 raise `UnicodeDecodeError`. The loader now retries.
 3. **Old module paths.** The pickle refers to `pandas.indexes`, which has moved.
+4. **A Donut lot that escaped.** We marked Donut lots *after* deduplication. A lot whose only
+   Donut wafer was a duplicate lost its mark and could go to training. The guard missed it
+   because it read the same reduced table. `deduplicate` now records the mark first.
+5. **Different maps, same input.** Two 200x200 maps that differ only in skipped dies are identical
+   at 64x64. Hashing the native map let that pair cross splits. We now hash the resized map.
+6. **An old checkpoint on a new split.** Rerunning `prepare` with a new seed and skipping training
+   would have tested the model on its own training wafers. Fingerprints now block it (ADR-016).
 
 **General traps**
 
-4. **Deduplicating after the split** leaves the same map on both sides.
-5. **Hashing bytes without the shape.** A 3x4 and a 4x3 map of ones have equal bytes.
-6. **Forgetting the half pixel.** `floor(i * n / N)` shifts the image towards the top left,
+7. **Deduplicating after the split** leaves the same map on both sides.
+8. **Hashing bytes without the shape.** A 3x4 and a 4x3 map of ones have equal bytes.
+9. **Forgetting the half pixel.** `floor(i * n / N)` shifts the image towards the top left,
    and then flipping and resizing no longer commute.
-7. **Thin defects vanish.** At `n = 200`, only 64 of 200 rows are sampled (32%), so a
+10. **Thin defects vanish.** At `n = 200`, only 64 of 200 rows are sampled (32%), so a
    one-die-thick horizontal scratch usually disappears. Taking the maximum over each cell
    would keep it but exaggerate the failure density. We keep nearest and watch Scratch recall.
-8. **Aspect ratio.** We stretch to a square. Dies are often not square, so the stored grid is
+11. **Aspect ratio.** We stretch to a square. Dies are often not square, so the stored grid is
    rectangular while the wafer is round, and stretching mostly restores the circle.
-9. **The original map size leaks through resizing.** Upscaled small maps show visible blocks. If
+12. **The original map size leaks through resizing.** Upscaled small maps show visible blocks. If
    a class is common for one product, a model can learn the product. The shortcut audit in guide 02 tests this.
-10. **`trianTestLabel`** (the typo is in the data) is the publisher's own split. We do not use it.
+13. **`trianTestLabel`** (the typo is in the data) is the publisher's own split. We do not use it.
 
 ---
 

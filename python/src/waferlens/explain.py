@@ -24,7 +24,7 @@ from waferlens.gradcam import grad_cam
 from waferlens.model import WaferNetMini
 from waferlens.prepare import load_prepared
 from waferlens.reports import write_report
-from waferlens.train import load_checkpoint, predict_logits
+from waferlens.train import load_trained, predict_logits
 
 WAFER_COLORS = ListedColormap(["#ffffff", "#d5dae0", "#1f3a5f"])  # no die, pass, fail
 
@@ -76,8 +76,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    frame, source = load_prepared(args.out)
-    model, _ = load_checkpoint(Path(args.out) / "models" / "wafernet.pth")
+    prepared = load_prepared(args.out)
+    frame, source, _ = prepared
+    model, _ = load_trained(args.out, prepared)
     model.to(args.device)
 
     held_out = frame[frame["split"].isin(("test", "ood_test"))].sample(frac=1, random_state=args.seed)

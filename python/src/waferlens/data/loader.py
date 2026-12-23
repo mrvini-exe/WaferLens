@@ -6,6 +6,7 @@ import contextlib
 import importlib
 import pickle
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +21,6 @@ _VALID_LABELS = frozenset((*KNOWN_CLASSES, OOD_CLASS))
 _LEGACY_MODULES = {
     "pandas.indexes": "pandas.core.indexes",
     "pandas.indexes.base": "pandas.core.indexes.base",
-    "pandas.indexes.numeric": "pandas.core.indexes.base",
     "pandas.indexes.range": "pandas.core.indexes.range",
 }
 
@@ -78,10 +78,12 @@ def load_lswmd(path: str | Path) -> pd.DataFrame:
             "https://www.kaggle.com/datasets/qingyi/wm811k-wafer-map"
         )
     with _legacy_pandas_modules():
-        try:
+        raw = None
+        with contextlib.suppress(UnicodeDecodeError):
             raw = pd.read_pickle(path)
-        except UnicodeDecodeError:
+        if raw is None:
             # Python 2 stored raw array bytes as `str`; latin-1 maps them back 1:1.
+            # Outside an `except` block, so the failed attempt's memory is freed.
             with path.open("rb") as handle:
                 raw = pickle.load(handle, encoding="latin-1")
     return normalize_frame(raw)
@@ -99,11 +101,13 @@ def _check_map(wafer_map) -> np.ndarray:
 @contextlib.contextmanager
 def _legacy_pandas_modules():
     """Temporarily register old pandas module paths so old pickles resolve."""
-    added = []
-    for old, new in _LEGACY_MODULES.items():
-        if old not in sys.modules:
-            sys.modules[old] = importlib.import_module(new)
-            added.append(old)
+    modules = {old: importlib.import_module(new) for old, new in _LEGACY_MODULES.items()}
+    # Typed index classes were merged into plain Index.
+    numeric = types.ModuleType("pandas.indexes.numeric")
+    numeric.Int64Index = numeric.UInt64Index = numeric.Float64Index = pd.Index
+    modules[numeric.__name__] = numeric
+    added = [name for name in modules if name not in sys.modules]
+    sys.modules.update({name: modules[name] for name in added})
     try:
         yield
     finally:

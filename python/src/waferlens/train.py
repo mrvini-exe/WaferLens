@@ -19,7 +19,8 @@ from waferlens.data.dataset import WaferArrays, build_arrays, iterate_batches
 from waferlens.losses import FocalLoss, effective_number_weights
 from waferlens.metrics import classification_report
 from waferlens.model import WaferNetMini
-from waferlens.prepare import load_prepared
+from waferlens.prepare import Prepared, load_prepared
+from waferlens.provenance import StaleArtifactError
 from waferlens.reports import write_report
 
 
@@ -116,7 +117,9 @@ def fit(
     return TrainResult(model.cpu().eval(), history, best["epoch"], best["val_macro_f1"])
 
 
-def save_checkpoint(path: str | Path, result: TrainResult, config: TrainConfig) -> None:
+def save_checkpoint(
+    path: str | Path, result: TrainResult, config: TrainConfig, data_fingerprint: str
+) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     meta = {
@@ -124,6 +127,7 @@ def save_checkpoint(path: str | Path, result: TrainResult, config: TrainConfig) 
         "classes": list(KNOWN_CLASSES),
         "best_epoch": result.best_epoch,
         "best_val_macro_f1": result.best_val_macro_f1,
+        "data_fingerprint": data_fingerprint,
     }
     torch.save({"state_dict": result.model.state_dict(), "meta": meta}, path)
 
@@ -136,6 +140,20 @@ def load_checkpoint(path: str | Path) -> tuple[WaferNetMini, dict]:
     model = WaferNetMini()
     model.load_state_dict(checkpoint["state_dict"])
     return model.eval(), checkpoint["meta"]
+
+
+def load_trained(out: str | Path, prepared: Prepared) -> tuple[WaferNetMini, dict]:
+    """Load the checkpoint in ``out``, but only if it was trained on this split.
+
+    With any other split, wafers it was trained on could now be test wafers.
+    """
+    model, meta = load_checkpoint(Path(out) / "models" / "wafernet.pth")
+    if meta["data_fingerprint"] != prepared.fingerprint:
+        raise StaleArtifactError(
+            "wafernet.pth was trained on a different split of the data. "
+            "Run `python -m waferlens.train` again."
+        )
+    return model, meta
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -155,11 +173,12 @@ def main(argv: list[str] | None = None) -> None:
     config = TrainConfig(
         epochs=args.epochs, batch_size=args.batch_size, max_lr=args.max_lr, seed=args.seed
     )
-    frame, source = load_prepared(args.out)
+    prepared = load_prepared(args.out)
+    frame, source, _ = prepared
     train, val = (build_arrays(frame[frame["split"] == s]) for s in ("train", "val"))
     print(f"training on {len(train)} wafers, validating on {len(val)}, device={args.device}")
     result = fit(train, val, config, args.device)
-    save_checkpoint(Path(args.out) / "models" / "wafernet.pth", result, config)
+    save_checkpoint(Path(args.out) / "models" / "wafernet.pth", result, config, prepared.fingerprint)
     report = {
         "config": asdict(config),
         "device": args.device,

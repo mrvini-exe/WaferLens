@@ -17,6 +17,7 @@ def frame(*rows):
 
 A = np.array([[0, 1], [2, 1]], np.uint8)
 B = np.array([[1, 1], [2, 1]], np.uint8)
+C = np.array([[1, 1], [1, 1]], np.uint8)
 
 
 def test_hash_depends_on_content_only():
@@ -44,6 +45,24 @@ def test_conflicting_labels_drop_the_whole_group():
     assert list(out["label"]) == ["none"]
     assert report.conflicting_removed == 2
     assert report.duplicates_removed == 0
+
+
+def test_maps_that_the_model_cannot_tell_apart_are_duplicates():
+    # Downsampling 200 -> 64 skips most dies, so different native maps can
+    # become the same network input.
+    a = np.ones((200, 200), np.uint8)
+    b = a.copy()
+    b[0, 0] = 2  # row 0 is never sampled
+    assert hash_wafer_map(a) != hash_wafer_map(b)
+    out, report = deduplicate(frame((a, "lot1", "none"), (b, "lot2", "none")))
+    assert len(out) == 1 and report.duplicates_removed == 1
+
+
+def test_donut_lots_are_remembered_when_their_donut_wafer_is_dropped():
+    out, _ = deduplicate(
+        frame((A, "lot1", "Donut"), (A, "lot2", "Donut"), (B, "lot2", "none"), (C, "lot3", "none"))
+    )
+    assert dict(zip(out["lot_name"], out["donut_lot"])) == {"lot1": True, "lot2": True, "lot3": False}
 
 
 def test_synthetic_frame_contains_and_loses_its_duplicates(clean_frame):

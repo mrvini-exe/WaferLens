@@ -36,8 +36,9 @@ def split_by_lot(
 ) -> pd.DataFrame:
     """Return ``df`` with a ``split`` column.
 
-    Every lot goes to one of train/val/calib/test. A lot that contains a Donut
-    wafer is sent to test as a whole; its Donut wafers become ``ood_test``.
+    Every lot goes to one of train/val/calib/test. A lot that had a Donut wafer
+    before deduplication is sent to test as a whole; its remaining Donut wafers
+    become ``ood_test``.
     The other lots are placed greedily, roughly largest first, where they reduce the
     squared gap to each class's target the most.
     """
@@ -46,7 +47,7 @@ def split_by_lot(
     fractions = fractions or SplitFractions()
 
     is_ood = df["label"] == OOD_CLASS
-    ood_lots = set(df.loc[is_ood, "lot_name"])
+    ood_lots = set(df.loc[df["donut_lot"], "lot_name"])
 
     # One row per lot, one column per known class. Sorting the lots makes the
     # result independent of row order.
@@ -99,7 +100,7 @@ def assert_no_leakage(df: pd.DataFrame) -> None:
     if (maps > 1).any():
         raise LeakageError(f"map in more than one split: {list(maps[maps > 1].index[:5])}")
 
-    mates = df[df["lot_name"].isin(df.loc[is_ood_class, "lot_name"]) & ~is_ood_class]
+    mates = df[df["donut_lot"] & ~is_ood_class]
     if (mates["split"] != "test").any():
         raise LeakageError("a Donut lot has wafers outside the test side")
 
@@ -114,5 +115,5 @@ def split_report(df: pd.DataFrame) -> dict:
         "lots_per_split": {
             str(s): int(n) for s, n in df.groupby("split")["lot_name"].nunique().items()
         },
-        "donut_lots": int(df.loc[df["label"] == OOD_CLASS, "lot_name"].nunique()),
+        "donut_lots": int(df.loc[df["donut_lot"], "lot_name"].nunique()),
     }

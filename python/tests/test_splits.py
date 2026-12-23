@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import pytest
 
 from waferlens.constants import KNOWN_CLASSES, OOD_CLASS
@@ -46,6 +47,25 @@ def test_lot_mates_of_donut_wafers_go_to_test(split_frame):
     ]
     assert len(mates) > 0
     assert (mates["split"] == "test").all()
+
+
+@pytest.mark.parametrize("lost_to", ["duplicate", "conflict"])
+def test_a_lot_stays_on_the_test_side_after_losing_its_only_donut(clean_frame, lost_to):
+    # Deduplication can remove a lot's only Donut wafer. The lot still shares
+    # its process history with an unknown-class wafer.
+    base = clean_frame[clean_frame["label"] != OOD_CLASS]
+    lot = base["lot_name"].iloc[0]
+    donut = clean_frame[clean_frame["label"] == OOD_CLASS].iloc[0]
+    first = donut.copy()
+    if lost_to == "conflict":
+        first["label"] = "Loc"
+    first["lot_name"], donut["lot_name"] = "another_lot", lot
+    df = pd.concat([pd.DataFrame([first]), base, pd.DataFrame([donut])], ignore_index=True)
+    unique, _ = deduplicate(df)
+    assert not ((unique["lot_name"] == lot) & (unique["label"] == OOD_CLASS)).any()
+    for seed in range(5):
+        out = split_by_lot(unique, seed=seed)
+        assert set(out.loc[out["lot_name"] == lot, "split"]) == {"test"}
 
 
 def test_split_sizes_follow_the_requested_fractions(split_frame):

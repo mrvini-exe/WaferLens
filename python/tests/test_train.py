@@ -52,7 +52,7 @@ def test_training_refuses_the_open_set_class(arrays):
 
 
 def test_checkpoint_round_trip(arrays, result, tmp_path):
-    save_checkpoint(tmp_path / "m.pth", result, FAST)
+    save_checkpoint(tmp_path / "m.pth", result, FAST, "abc")
     model, meta = load_checkpoint(tmp_path / "m.pth")
     assert meta["config"]["seed"] == 0 and meta["best_epoch"] == result.best_epoch
     assert torch.equal(predict_logits(model, arrays["val"]), predict_logits(result.model, arrays["val"]))

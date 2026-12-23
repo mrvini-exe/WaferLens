@@ -17,17 +17,17 @@ Format: context, decision, consequence. Newest last.
 
 ## ADR-003: Dependency ranges, with Quark kept separate
 **Context.** Local Python is 3.14 on CPU; Colab ships its own CUDA torch.
-**Decision.** `requirements.txt` uses lower bounds. The notebook installs only what Colab lacks. AMD Quark arrives in Phase 3.
+**Decision.** `requirements.txt` uses lower bounds. The notebook installs only what Colab lacks. AMD Quark arrives in Phase 3, in its own virtual environment: version 0.14 requires `onnx` 1.21 to 1.22, while the main environment has 1.24.
 **Consequence.** Colab never swaps its CUDA torch for another build. Exact versions used for a run are recorded in that run's report.
 
 ## ADR-004: Drop every copy of a map whose duplicates disagree on the label
 **Context.** Identical maps with different labels mean at least one label is wrong.
-**Decision.** Remove the whole group. Duplicates that agree keep their first copy. The hash covers shape and bytes.
+**Decision.** Remove the whole group. Duplicates that agree keep their first copy. Maps are compared *after* resizing to 64x64, because large maps that differ only in skipped dies become the same network input.
 **Consequence.** A few wafers are lost and no label is picked at random. Both counts go into the data report.
 
 ## ADR-005: Send every lot that contains a Donut wafer to the test side
 **Context.** Holding out only the Donut wafers leaves their lot-mates in training. Wafers in a lot share tools and process history, so the "unknown" class would not be fully unknown.
-**Decision.** Such lots go to `test` as a whole, and their Donut wafers become `ood_test`. `assert_no_leakage` enforces it on every split.
+**Decision.** Such lots go to `test` as a whole, and their Donut wafers become `ood_test`. `deduplicate` marks these lots before it removes anything, since the removed wafer may be the lot's only Donut. `assert_no_leakage` enforces the rule on every split.
 **Consequence.** The test split is no longer a purely random sample of lots, and it can exceed its 15% target. The split report records how many lots were forced.
 
 ## ADR-006: A calibration split separate from validation
@@ -79,3 +79,8 @@ Format: context, decision, consequence. Newest last.
 **Context.** The C++ runtime should load weights without protobuf and use aligned SIMD loads.
 **Decision.** Fixed 64-byte header and records, tensors on 64-byte boundaries, CRC-32 over the payload, temperature and threshold in the header.
 **Consequence.** The file can be mapped and used in place. The CRC detects damage, not tampering.
+
+## ADR-016: Fingerprints tie the checkpoint to its split and the thresholds to their model
+**Context.** Stages run separately (ADR-010). After a new split, an old checkpoint's training wafers can be in the new test set, and nothing would look wrong.
+**Decision.** The checkpoint stores a hash of the split. `calibration.json` stores a hash of the weights. Later stages raise `StaleArtifactError` on a mismatch.
+**Consequence.** Changing the seed forces retraining, which is correct.
